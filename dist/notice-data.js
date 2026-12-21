@@ -47,15 +47,17 @@ const NoticeData = (() => {
 
   function idForNotice(item, notices) {
     if (item.id) return item.id;
-    // Old bookmarks may outlive a deleted notice with the same title.
-    const slug = item.title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'notice-' + item.date;
+    // Public links survive title edits. Keep draft text out of new IDs.
     let id;
     do {
       const bytes = crypto.getRandomValues(new Uint8Array(8));
-      id = slug + '-' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      id = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
     } while (notices.some(n => n.id === id));
     return id;
+  }
+
+  function expiresEarly({date, expires}) {
+    return Boolean(date && expires && expires < date);
   }
 
   const date = iso => new Date(iso + 'T12:00:00');
@@ -89,6 +91,6 @@ const NoticeData = (() => {
     url.hash = 'notice-' + id;
     return url.href;
   }
-  return { categories, dateKey, validBoard, parse, serialize, idForNotice, visible, upcoming, shareLink,
+  return { categories, dateKey, validBoard, parse, serialize, idForNotice, expiresEarly, visible, upcoming, shareLink,
     date, longDate, shortDate, time, normalizeSearch, searchText };
 })();

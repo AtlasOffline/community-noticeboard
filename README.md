@@ -15,7 +15,7 @@ Static HTML, CSS and JavaScript · No build step, database or sign-in · [MIT](L
 ## Make it yours
 
 1. Open `editor.html` next to the `dist` folder. Under **Board settings**, choose **Start a blank board** to clear the sample data in this tab. Enter your community name and public contact email.
-2. Fill out your first notice and choose **Save notice**. This saves changes **in the tab only**. Add more with **+ New notice**. Set **Expires** to the last day a notice should appear, or leave it blank to keep it visible.
+2. Fill out your first notice and choose **Save notice**. This saves changes **in the tab only**. Add more with **+ New notice**. Set **Expires** to the last day a notice should appear, or leave it blank to keep it visible. If it expires before the start date, the editor warns you and keeps your chosen dates.
 3. Select **Download notices.js** before closing the tab. Back up your previous file, then replace `dist/notices.js` with the download. Keep the filename exactly `notices.js`.
 4. Refresh `dist/index.html` and check the result. To resume later, reopen the editor or use **Open notices.js** to load a saved copy.
 
@@ -28,6 +28,8 @@ Upload only the **seven files inside `dist/`** to your static host. A subfolder 
 For updates, have one editor at a time start from the latest copy. Upload just the replacement `notices.js` and check the live page. If you see an older version, refresh the browser and check your host’s cache. The editor never uploads files.
 
 Once online, open a notice and choose **Copy link** to share it. If a meeting moves, edit the existing notice to keep its link and bookmarks. For next month's meeting, choose **+ New notice** to give it a separate link, even if the title stays the same.
+
+New links use random IDs. Older IDs can contain the original title even after you edit it. Check those IDs before sharing an old board.
 
 ## For contributors
 

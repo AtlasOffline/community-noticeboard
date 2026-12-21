@@ -81,7 +81,7 @@ test('editor rejects extra private fields, malformed values and duplicate links'
 });
 
 test('new notices get fresh links even when a previous meeting was deleted', () => {
-  // Repeat one suffix to check collision handling without relying on chance.
+  // Repeat one ID to check collision handling without relying on chance.
   const sequence = [1, 1, 2, 3, 4];
   const crypto = {getRandomValues(bytes) {
     assert.ok(sequence.length);
@@ -90,17 +90,29 @@ test('new notices get fresh links even when a previous meeting was deleted', () 
   const { idForNotice } = new Script(helper + '\nNoticeData').runInNewContext({crypto});
   const draft = {title:'Town Council meeting', date:'2032-02-29'};
   const first = {...draft, id:idForNotice(draft, [])};
-  assert.match(first.id, /^town-council-meeting-[a-f0-9]{16}$/);
+  assert.match(first.id, /^[a-f0-9]{16}$/);
   const concurrent = idForNotice(draft, [first]);
   assert.notEqual(concurrent, first.id);
   const replacement = idForNotice(draft, []);
   assert.notEqual(replacement, first.id);
   assert.notEqual(replacement, concurrent);
-  assert.match(idForNotice({...draft, title:'交流会'}, []), /^notice-2032-02-29-[a-f0-9]{16}$/);
+  assert.match(idForNotice({...draft, title:'交流会'}, []), /^[a-f0-9]{16}$/);
+});
+
+test('renaming a draft leaves no trace of its original title in new links or exports', () => {
+  const {idForNotice} = new Script(helper + '\nNoticeData').runInNewContext({crypto});
+  const draft = {...fixture.notices[0], id:undefined, title:'Draft title'};
+  const id = idForNotice(draft, []);
+  const renamed = {...draft, id, title:'Public hearing'};
+  const text = store.serialize({...fixture, notices:[renamed]});
+  const link = store.shareLink('https://example.org/board/', id);
+  assert.doesNotMatch(text + link, /draft/i);
+  assert.equal(store.parse(text).notices[0].id, id);
+  assert.equal(new URL(link).hash, '#notice-' + id);
 });
 
 test('editing a title or moving a meeting preserves its existing link', () => {
-  const old = fixture.notices[0];
+  const old = {...fixture.notices[0], id:'old-title-0123456789abcdef'};
   const moved = {...old, title:'New title', date:'2032-03-01'};
   assert.equal(store.idForNotice(moved, [old]), old.id);
 });
@@ -114,6 +126,25 @@ test('search finds displayed dates and times as well as ISO dates and 24-hour ti
   }
   assert.ok(!text.includes('6:30 am'));
   assert.ok(!store.searchText(fixture.notices[0]).includes('invalid date'));
+});
+
+test('moving a meeting past its expiry warns without changing the saved dates', () => {
+  const meeting = {...fixture.notices[0], expires:'2032-02-29'};
+  assert.equal(store.expiresEarly(meeting), false);
+  const moved = {...meeting, date:'2032-03-01'};
+  assert.equal(store.expiresEarly(moved), true);
+  const reopened = store.parse(store.serialize({...fixture, notices:[moved]})).notices[0];
+  assert.equal(reopened.date, moved.date);
+  assert.equal(reopened.expires, meeting.expires);
+  assert.equal(store.expiresEarly(reopened), true);
+  assert.equal(store.visible([reopened], moved.date).length, 0);
+  assert.equal(store.expiresEarly({...moved, expires:'2032-03-02'}), false);
+});
+
+test('no early expiry warning for incomplete dates or an open-ended notice', () => {
+  assert.equal(store.expiresEarly({date:'', expires:'2032-03-01'}), false);
+  assert.equal(store.expiresEarly({date:'2032-03-01', expires:''}), false);
+  assert.equal(store.expiresEarly(fixture.notices[0]), false);
 });
 
 test('expiry is inclusive and independent of the start date', () => {

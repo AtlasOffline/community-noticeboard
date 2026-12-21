@@ -45,6 +45,7 @@
   #list button[aria-current=true] { background:#e5f2ed; box-shadow:inset 4px 0 var(--sea) }
   #list button:focus-visible { outline-offset:-3px }
   #list span,.hint { display:block; color:var(--muted); font-size:.83rem; font-weight:450; margin-top:.22rem }
+  #list .warning,#expiry-warning { color:#89500b; font-weight:650 }
   .fields { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.8rem 1rem; margin:1rem 0 }
   label { display:block; font-size:.9rem; font-weight:650; grid-column:span 6; min-width:0 }
   .third { grid-column:span 2 }
@@ -82,7 +83,7 @@
 </header>
 <main class="wrap">
   <div class="intro">
-    <p>New community? Choose <strong>Board settings</strong> to start with a blank board. Changes stay in this tab until you download <strong>notices.js</strong>. Replace <strong>dist/notices.js</strong> with your download before uploading it. Everything in the file will be public.</p>
+    <p>New community? Choose <strong>Board settings</strong> to start with a blank board. Changes stay in this tab until you download <strong>notices.js</strong>. Replace <strong>dist/notices.js</strong> with your download before uploading it. Everything in the file will be public. Older links may contain an earlier title.</p>
     <p id="status" role="status"></p>
   </div>
   <div class="layout">
@@ -115,7 +116,7 @@
         <label class="third">Event or start date *<input type="date" name="date" min="0001-01-01" max="9999-12-31" required></label>
         <label class="third">Local time<input type="time" name="time"></label>
         <label class="wide">Location<input name="location"></label>
-        <label class="third">Expires<input type="date" name="expires" min="0001-01-01" max="9999-12-31"><span class="hint">Last visible day. Blank keeps it on the board.</span></label>
+        <label class="third">Expires<input type="date" name="expires" min="0001-01-01" max="9999-12-31" aria-describedby="expiry-hint expiry-warning"><span class="hint" id="expiry-hint">Last visible day. Blank keeps it on the board.</span><span class="hint" id="expiry-warning" role="status"></span></label>
         <label>Short summary *<textarea name="summary" rows="2" required></textarea></label>
         <label>More details<textarea name="details" rows="4"></textarea></label>
       </div>
@@ -145,6 +146,11 @@ function status(text, error = false) {
   byId('status').classList.toggle('error', error);
 }
 
+function checkExpiry() {
+  const early = NoticeData.expiresEarly({date:fields.date.value, expires:fields.expires.value});
+  byId('expiry-warning').textContent = early ? 'This notice will disappear before its start date.' : '';
+}
+
 function showList() {
   const list = byId('list');
   list.replaceChildren();
@@ -159,6 +165,12 @@ function showList() {
     const expired = item.expires && item.expires < today;
     meta.textContent = (expired ? 'Expired · ' : item.pinned ? 'Pinned · ' : '') + dateLabel.format(new Date(item.date + 'T12:00:00')) + ' · ' + item.category;
     button.append(meta);
+    if (NoticeData.expiresEarly(item)) {
+      const warning = document.createElement('span');
+      warning.className = 'warning';
+      warning.textContent = 'Expires before start';
+      button.append(warning);
+    }
     button.onclick = () => switchTo(index);
     li.append(button);
     list.append(li);
@@ -177,6 +189,7 @@ function select(index) {
   byId('heading').textContent = index < 0 ? 'New notice' : 'Edit notice';
   byId('remove').hidden = index < 0;
   draft = false;
+  checkExpiry();
   showList();
 }
 
@@ -232,6 +245,7 @@ byId('blank').onclick = () => {
 form.oninput = event => {
   draft = true;
   event.target.setCustomValidity('');
+  if (event.target === fields.date || event.target === fields.expires) checkExpiry();
   status('Unsaved notice. Save it before switching notices.');
 };
 form.onsubmit = event => {
@@ -269,7 +283,10 @@ byId('download').onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
   changed = false;
-  status('Download requested. Check your downloads and replace the old notices.js manually.');
+  const early = notices.filter(NoticeData.expiresEarly).length;
+  const warning = early === 1 ? ' One notice expires before its start date.'
+    : early ? ' ' + early + ' notices expire before their start dates.' : '';
+  status('Download requested. Check your downloads and replace the old notices.js manually.' + warning);
 };
 byId('open').onclick = () => byId('file').click();
 byId('file').onchange = async event => {
