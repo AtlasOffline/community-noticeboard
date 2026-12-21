@@ -196,15 +196,6 @@ function load(board) {
   select(notices.length ? 0 : -1);
 }
 
-function newId(title, date) {
-  const slug = title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'notice-' + date;
-  let id = slug;
-  let number = 2;
-  while (notices.some(item => item.id === id)) id = slug + '-' + number++;
-  return id;
-}
-
 function save() {
   for (const key of ['title','summary']) {
     fields[key].setCustomValidity(fields[key].value.trim() ? '' : 'Please enter text.');
@@ -214,10 +205,8 @@ function save() {
   for (const key of ['title','category','date','summary','details','time','location','expires']) {
     item[key] = fields[key].value.trim();
   }
-  if (current < 0) {
-    item.id = newId(item.title, item.date);
-    current = notices.length;
-  }
+  item.id = NoticeData.idForNotice(item, notices);
+  if (current < 0) current = notices.length;
   notices[current] = item;
   changed = true;
   select(current);

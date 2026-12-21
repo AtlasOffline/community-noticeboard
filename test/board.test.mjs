@@ -80,6 +80,42 @@ test('editor rejects extra private fields, malformed values and duplicate links'
   assert.equal(store.validBoard({...fixture, notices:[...fixture.notices, ...fixture.notices]}), false);
 });
 
+test('new notices get fresh links even when a previous meeting was deleted', () => {
+  // Repeat one suffix to check collision handling without relying on chance.
+  const sequence = [1, 1, 2, 3, 4];
+  const crypto = {getRandomValues(bytes) {
+    assert.ok(sequence.length);
+    return bytes.fill(sequence.shift());
+  }};
+  const { idForNotice } = new Script(helper + '\nNoticeData').runInNewContext({crypto});
+  const draft = {title:'Town Council meeting', date:'2032-02-29'};
+  const first = {...draft, id:idForNotice(draft, [])};
+  assert.match(first.id, /^town-council-meeting-[a-f0-9]{16}$/);
+  const concurrent = idForNotice(draft, [first]);
+  assert.notEqual(concurrent, first.id);
+  const replacement = idForNotice(draft, []);
+  assert.notEqual(replacement, first.id);
+  assert.notEqual(replacement, concurrent);
+  assert.match(idForNotice({...draft, title:'交流会'}, []), /^notice-2032-02-29-[a-f0-9]{16}$/);
+});
+
+test('editing a title or moving a meeting preserves its existing link', () => {
+  const old = fixture.notices[0];
+  const moved = {...old, title:'New title', date:'2032-03-01'};
+  assert.equal(store.idForNotice(moved, [old]), old.id);
+});
+
+test('search finds displayed dates and times as well as ISO dates and 24-hour times', () => {
+  const item = {...fixture.notices[0], time:'18:30', location:'Library'};
+  const text = store.searchText(item);
+  for (const query of ['February 29, 2032', 'feb 29', '2032-02-29', '18:30', '6:30 PM',
+    ' 6:30\u202fpm ', 'PUBLIC SESSION', 'Library', 'Meetings']) {
+    assert.ok(text.includes(store.normalizeSearch(query)), query);
+  }
+  assert.ok(!text.includes('6:30 am'));
+  assert.ok(!store.searchText(fixture.notices[0]).includes('invalid date'));
+});
+
 test('expiry is inclusive and independent of the start date', () => {
   const rows = [
     {id:'active', date:'2032-07-02', expires:'2032-07-03'},
@@ -100,6 +136,8 @@ test('upcoming events skip earlier meetings today and use local calendar time', 
 });
 
 test('notice links keep the hosting folder and leave private query values behind', () => {
-  const url = 'https://guest:example@example.org/village/notices/?session=temporary#notice-other';
-  assert.equal(store.shareLink(url, 'new'), 'https://example.org/village/notices/#notice-new');
+  const url = new URL('https://example.org/village/notices/?session=temporary#notice-other');
+  url.username = 'guest';
+  url.password = 'example';
+  assert.equal(store.shareLink(url.href, 'new'), 'https://example.org/village/notices/#notice-new');
 });

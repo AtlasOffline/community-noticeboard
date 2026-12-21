@@ -45,6 +45,30 @@ const NoticeData = (() => {
     return 'window.NOTICE_BOARD = ' + JSON.stringify(board, null, 2).replaceAll('<', '\\u003c') + ';\n';
   }
 
+  function idForNotice(item, notices) {
+    if (item.id) return item.id;
+    // Old bookmarks may outlive a deleted notice with the same title.
+    const slug = item.title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'notice-' + item.date;
+    let id;
+    do {
+      const bytes = crypto.getRandomValues(new Uint8Array(8));
+      id = slug + '-' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    } while (notices.some(n => n.id === id));
+    return id;
+  }
+
+  const date = iso => new Date(iso + 'T12:00:00');
+  const longDate = iso => date(iso).toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
+  const shortDate = iso => date(iso).toLocaleDateString('en-US', {month:'short', day:'numeric'});
+  const time = t => new Date('2000-01-01T' + t).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});
+  // Browser time labels can use a narrow no-break space before AM or PM.
+  const normalizeSearch = value => value.trim().toLowerCase().replace(/\s+/g, ' ');
+  function searchText(n) {
+    return normalizeSearch([n.title, n.summary, n.details, n.location, n.category,
+      n.date, n.time, longDate(n.date), n.time && time(n.time), shortDate(n.date)].join(' '));
+  }
+
   function visible(notices, today) {
     return notices.filter(n => !n.expires || n.expires >= today)
       .sort((a,b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
@@ -65,5 +89,6 @@ const NoticeData = (() => {
     url.hash = 'notice-' + id;
     return url.href;
   }
-  return { categories, dateKey, validBoard, parse, serialize, visible, upcoming, shareLink };
+  return { categories, dateKey, validBoard, parse, serialize, idForNotice, visible, upcoming, shareLink,
+    date, longDate, shortDate, time, normalizeSearch, searchText };
 })();

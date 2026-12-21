@@ -1,17 +1,21 @@
 # Community Noticeboard
 
-Give neighbors one place to find meetings, events, service updates and road closures. Visitors can search, browse by date, bookmark notices on their device or print a copy for the bulletin board.
+**Put a notice board on a website you already run.** Edit meetings, events and road closures offline, then upload one file per update. Neighbors can search, browse by date, save notices on their device or print a copy for the bulletin board.
+
+Static HTML, CSS and JavaScript · No build step, database or sign-in · [MIT](LICENSE)
 
 ![Alderwick community noticeboard with a list of local updates and a calendar](preview.png)
 
 ## Try it on your computer
 
-Open [dist/index.html](dist/index.html) from your downloaded copy in a modern browser with JavaScript enabled. Alderwick and its notices are fictional. The board works offline without a build step, database or sign-in. Bookmarks stay in the visitor’s browser.
+1. On GitHub choose **Code → Download ZIP** and extract the whole folder. Open `dist/index.html` in a modern browser with JavaScript enabled.
+2. Press `/` to search the fictional town of Alderwick. Try `Town Hall`, `June 3` or `6:30 PM`. Open the council meeting to read the details.
+3. Select the bookmark and open **Saved**. Bookmarks stay in that browser. The board also works offline.
 
 ## Make it yours
 
 1. Open `editor.html` next to the `dist` folder. Under **Board settings**, choose **Start a blank board** to clear the sample data in this tab. Enter your community name and public contact email.
-2. Fill out your first notice and choose **Save notice**. Add more with **+ New notice**. Set **Expires** to the last day a notice should appear, or leave it blank to keep it visible.
+2. Fill out your first notice and choose **Save notice**. This saves changes **in the tab only**. Add more with **+ New notice**. Set **Expires** to the last day a notice should appear, or leave it blank to keep it visible.
 3. Select **Download notices.js** before closing the tab. Back up your previous file, then replace `dist/notices.js` with the download. Keep the filename exactly `notices.js`.
 4. Refresh `dist/index.html` and check the result. To resume later, reopen the editor or use **Open notices.js** to load a saved copy.
 
@@ -23,7 +27,7 @@ Upload only the **seven files inside `dist/`** to your static host. A subfolder 
 
 For updates, have one editor at a time start from the latest copy. Upload just the replacement `notices.js` and check the live page. If you see an older version, refresh the browser and check your host’s cache. The editor never uploads files.
 
-Once online, open a notice and choose **Copy link** to share it. To keep that link working when plans change, edit the existing notice.
+Once online, open a notice and choose **Copy link** to share it. If a meeting moves, edit the existing notice to keep its link and bookmarks. For next month's meeting, choose **+ New notice** to give it a separate link, even if the title stays the same.
 
 ## For contributors
 

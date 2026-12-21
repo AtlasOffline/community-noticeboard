@@ -41,13 +41,9 @@
   document.title = board.name + ' · Community notices';
 
   const categories = ['All notices', ...NoticeData.categories];
-  const { dateKey, visible, upcoming, shareLink } = NoticeData;
+  const { dateKey, visible, upcoming, shareLink, date, longDate, shortDate, time, normalizeSearch, searchText } = NoticeData;
+  const searchIndex = new Map(board.notices.map(n => [n.id, searchText(n)]));
   let today = dateKey(new Date());
-  const date = iso => new Date(iso + 'T12:00:00');
-  const format = (d, options) => d.toLocaleDateString('en-US',options);
-  const longDate = iso => format(date(iso), { month:'long',day:'numeric',year:'numeric' });
-  const shortDate = iso => format(date(iso), { month:'short',day:'numeric' });
-  const time = t => new Date('2000-01-01T'+t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   let active = visible(board.notices, today);
   let agendaSource = [];
   const storage = 'notices/' + location.pathname.replace(/index\.html$/,'') + '/' + board.name;
@@ -132,10 +128,10 @@
     $('#saved-count').hidden = !count;
     $('#saved-count').textContent = count;
     for (const b of $('.filters').children) b.setAttribute('aria-pressed',b.textContent === category);
-    const query = search.value.trim().toLowerCase();
+    const query = normalizeSearch(search.value);
     const base = active.filter(n => (!savedOnly || saved.has(n.id))
       && (category === categories[0] || category === n.category)
-      && [n.title,n.summary,n.details,n.location,n.category,longDate(n.date)].join(' ').toLowerCase().includes(query));
+      && searchIndex.get(n.id).includes(query));
     const list = base.filter(n => !day || n.date === day)
       .sort((a,b) => Number(!!b.pinned) - Number(!!a.pinned));
     $('.status').hidden = !query && !day && category === categories[0] && !savedOnly;
@@ -168,7 +164,7 @@
     if (focused) ([...list.children].find(link => link.hash === focused) || list.firstChild || $('#next')).focus({preventScroll:true});
   }
   function renderMonth(list) {
-    $('#month').textContent = format(month,{month:'long',year:'numeric'});
+    $('#month').textContent = month.toLocaleDateString('en-US',{month:'long',year:'numeric'});
     const grid = $('#calendar');
     grid.replaceChildren(...['Su','Mo','Tu','We','Th','Fr','Sa'].map(d => el('span','weekday',d)));
     for (let i=0; i<month.getDay(); i++) grid.append(el('span'));
