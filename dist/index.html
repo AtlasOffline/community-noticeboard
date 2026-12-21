@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#133e46">
+  <title>Community notices</title>
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./board.css">
+  <script defer src="./notices.js"></script>
+  <script defer src="./board.js"></script>
+</head>
+<body>
+  <a class="skip" href="#notices">Skip to notices</a>
+  <header><div class="wrap header">
+    <a class="brand" href="./index.html"><img src="./mark.svg" width="46" height="46" alt=""><span data-name>Community</span></a>
+    <nav aria-label="Notice views">
+      <button id="all" aria-pressed="true">Notice board</button>
+      <button id="saved" aria-pressed="false"><span data-icon="bookmark"></span>Saved<span id="saved-count" hidden></span></button>
+    </nav>
+    <button id="contact" class="outline"><span data-icon="mail"></span>Contact</button>
+  </div></header>
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <h1>Community notices</h1>
+        <p>Local updates, meetings, and events in <span data-name>our community</span>.</p>
+        <label class="search">
+          <span data-icon="search"></span>
+          <input type="search" id="search" placeholder="Search notices" aria-label="Search notices" autocomplete="off">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+      </div>
+    </section>
+    <div class="wrap layout">
+      <section id="notices" aria-label="Notices" tabindex="-1">
+        <div class="filters" role="group" aria-label="Filter by category"></div>
+        <button id="mobile-calendar" class="outline" aria-expanded="false" aria-controls="aside"><span data-icon="calendar"></span>Browse by date</button>
+        <div id="mobile-slot"></div>
+        <div class="status" hidden><span id="match" aria-live="polite"></span><button id="reset">Clear filters</button></div>
+        <div id="cards"><p>Notices unavailable. Check that JavaScript is enabled and the notices file is installed.</p></div>
+      </section>
+      <div id="desktop-slot">
+        <aside id="aside" aria-label="Community calendar">
+          <div class="month">
+            <h2 id="month" aria-live="polite"></h2>
+            <button id="prev" aria-label="Previous month"><span data-icon="prev"></span></button>
+            <button id="next" aria-label="Next month"><span data-icon="next"></span></button>
+          </div>
+          <div id="calendar"></div>
+          <div class="upcoming"><h3>Coming up</h3><div id="agenda"></div></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+  <footer><div class="wrap"><span><span data-name></span> · Community notice board</span><button id="print"><span data-icon="print"></span>Print notices</button></div></footer>
+  <dialog aria-labelledby="dialog-title">
+    <button id="close" aria-label="Close"><span data-icon="close"></span></button>
+    <div id="dialog-body"></div>
+  </dialog>
+  <div id="toast" role="status"></div>
+</body>
+</html>

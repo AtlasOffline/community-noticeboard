@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Notice editor · Community Noticeboard</title>
+<style>
+  :root { color-scheme: light; --pine:#133e46; --sea:#086559; --line:#d2dcd6; --muted:#506661; --paper:#f7f6ef }
+  * { box-sizing:border-box }
+  [hidden] { display:none!important }
+  body { margin:0; font:1rem/1.45 system-ui,sans-serif; color:var(--pine); background:var(--paper) }
+  h1,h2,p { margin:0 }
+  h1,h2 { font:normal 2.1rem/1.14 Georgia,serif; letter-spacing:-.025em }
+  h2 { font-size:1.65rem }
+  .wrap { width:min(1140px,94%); margin:auto }
+  header { background:var(--pine); color:white; padding:1.3rem 0; border-top:5px solid #eab960 }
+  .row { display:flex; gap:.75rem; flex-wrap:wrap; align-items:center; justify-content:space-between }
+  .kicker { font-weight:700; font-size:.72rem; letter-spacing:.13em; text-transform:uppercase; color:#f5d08a; margin-bottom:.22rem }
+  button,input,select,textarea { font:inherit; color:inherit }
+  button { cursor:pointer; border:1px solid transparent; border-radius:6px; padding:.62rem .9rem; background:var(--sea); color:white; font-size:.91rem; font-weight:650 }
+  button:hover { background:#0b504a }
+  button:focus-visible,summary:focus-visible,input:focus,select:focus,textarea:focus { outline:3px solid #d58d22; outline-offset:2px }
+  button.secondary { color:var(--sea); border-color:#8eaba3; background:white }
+  button.secondary:hover { background:#edf6f0 }
+  header .secondary { background:none; color:white }
+  header button.secondary { color:white; background:transparent }
+  header button.secondary:hover { background:#28545b }
+  #download { background:#f3cd80; color:var(--pine) }
+  #download:hover { background:#ffe0a4 }
+  .intro { padding:1.1rem 0 .95rem; font-size:.93rem; color:var(--muted) }
+  #status { font-weight:650; margin-top:.25rem; color:var(--sea) }
+  #status.error { color:#a02c21 }
+  .layout { display:grid; grid-template-columns:minmax(245px,31%) minmax(0,1fr); gap:1.25rem; align-items:start; margin-bottom:1.5rem }
+  .panel { border:1px solid var(--line); background:white; border-radius:12px; padding:1.25rem; min-width:0 }
+  details { margin-bottom:1rem }
+  summary { cursor:pointer; font-weight:650; overflow-wrap:anywhere }
+  details label { margin-top:.8rem }
+  #list { padding:.4rem 0 0; list-style:none; margin:0; max-height:32rem; overflow:auto }
+  #list li { border-top:1px solid var(--line); margin:.3rem 0; padding-top:.3rem }
+  #list button { width:100%; text-align:left; color:var(--pine); background:transparent; padding:.7rem; overflow-wrap:anywhere }
+  #list button:hover { background:#f3f7f4 }
+  #list button[aria-current=true] { background:#e5f2ed; box-shadow:inset 4px 0 var(--sea) }
+  #list button:focus-visible { outline-offset:-3px }
+  #list span,.hint { display:block; color:var(--muted); font-size:.83rem; font-weight:450; margin-top:.22rem }
+  .fields { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.8rem 1rem; margin:1rem 0 }
+  label { display:block; font-size:.9rem; font-weight:650; grid-column:span 6; min-width:0 }
+  .third { grid-column:span 2 }
+  .wide { grid-column:span 4 }
+  input:not([type=checkbox]),textarea,select { min-width:0; width:100%; border:1px solid #95aaa4; background:#fff; padding:.54rem .62rem; border-radius:5px; display:block; margin-top:.25rem; font-size:1rem; font-weight:400 }
+  textarea { resize:vertical }
+  input[type=checkbox] { width:1.13rem; height:1.13rem; margin:0 .32rem 0 0; vertical-align:middle; accent-color:var(--sea) }
+  .actions { border-top:1px solid var(--line); padding-top:1rem }
+  #remove { color:#9d3429; background:transparent; padding-left:.2rem }
+  #remove:hover { text-decoration:underline }
+  #save { margin-left:auto }
+  @media (max-width:840px) {
+    .layout { grid-template-columns:minmax(0,1fr) }
+    #list { max-height:12rem }
+    .panel { padding:1rem }
+  }
+  @media (max-width:540px) {
+    .third,.wide { grid-column:span 6 }
+    .row { gap:.65rem }
+    header button { flex:1; padding:.6rem }
+    header .row .row { width:100% }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap row">
+    <div><p class="kicker">Community Noticeboard · Offline</p><h1>Notice editor</h1></div>
+    <div class="row">
+      <input type="file" id="file" accept=".js,.json" hidden>
+      <button class="secondary" id="open">Open notices.js</button>
+      <button id="download">Download notices.js</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <p>Changes stay in this tab. Save each notice, then download <strong>notices.js</strong>. Replace <strong>dist/notices.js</strong> with the download and upload the updated file to your site. This editor never publishes.</p>
+    <p id="status" role="status"></p>
+  </div>
+  <div class="layout">
+    <aside>
+      <details class="panel" id="settings">
+        <summary>Board settings · <span id="boardName"></span></summary>
+        <label>Town or group name<input id="name" required></label>
+        <label>Contact email<input type="email" id="contact" required></label>
+        <p class="hint">Both appear on the public board.</p>
+      </details>
+      <section class="panel">
+        <div class="row"><h2>Notices <span id="count"></span></h2><button id="new" class="secondary">+ New notice</button></div>
+        <ul id="list"></ul>
+      </section>
+    </aside>
+    <form id="editor" class="panel">
+      <div class="row">
+        <h2 id="heading">Edit notice</h2>
+        <label><input type="checkbox" name="pinned">Pin to top</label>
+      </div>
+      <p class="hint">Fields marked * are required.</p>
+      <div class="fields">
+        <label>Title *<input name="title" required></label>
+        <label class="third">Category *
+          <select name="category" required>
+            <option>Meetings</option><option>Events</option><option>Services</option><option>Roads</option><option>Community</option>
+          </select>
+        </label>
+        <label class="third">Event or start date *<input type="date" name="date" min="0001-01-01" max="9999-12-31" required></label>
+        <label class="third">Local time<input type="time" name="time"></label>
+        <label class="wide">Location<input name="location"></label>
+        <label class="third">Expires<input type="date" name="expires" min="0001-01-01" max="9999-12-31"></label>
+        <label>Short summary *<textarea name="summary" rows="2" required></textarea></label>
+        <label>More details<textarea name="details" rows="4"></textarea></label>
+      </div>
+      <div class="row actions">
+        <button type="button" id="remove">Delete notice</button>
+        <button id="save">Save notice</button>
+      </div>
+    </form>
+  </div>
+  <noscript>Enable JavaScript in this browser to edit the board.</noscript>
+</main>
+<script src="./dist/notices.js"></script>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const form = byId('editor');
+const fields = form.elements;
+const categories = [...fields.category.options].map(option => option.value);
+const dateLabel = new Intl.DateTimeFormat('en-US', {month:'short', day:'numeric', year:'numeric'});
+let notices = [];
+let current = -1;
+let draft = false;
+let changed = false;
+
+function status(text, error = false) {
+  byId('status').textContent = text;
+  byId('status').classList.toggle('error', error);
+}
+
+function isDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value);
+}
+
+function validBoard(board) {
+  const ids = new Set();
+  const text = value => typeof value === 'string' && value.trim();
+  if (!text(board?.name) || !text(board.contact) || !Array.isArray(board.notices)) return false;
+  return board.notices.every(item => {
+    if (!text(item?.id) || !/^[a-z0-9-]+$/.test(item.id) || ids.has(item.id)) return false;
+    ids.add(item.id);
+    return text(item.title) && text(item.summary) && categories.includes(item.category)
+      && isDate(item.date) && (!item.expires || isDate(item.expires))
+      && ['details','time','location','expires'].every(key => item[key] === undefined || typeof item[key] === 'string')
+      && (!item.time || /^([01]\d|2[0-3]):[0-5]\d$/.test(item.time))
+      && (item.pinned === undefined || typeof item.pinned === 'boolean');
+  });
+}
+
+function showList() {
+  const list = byId('list');
+  list.replaceChildren();
+  byId('count').textContent = '(' + notices.length + ')';
+  notices.forEach((item, index) => {
+    const li = document.createElement('li');
+    const button = document.createElement('button');
+    button.textContent = item.title;
+    if (index === current) button.setAttribute('aria-current', 'true');
+    const meta = document.createElement('span');
+    meta.textContent = (item.pinned ? 'Pinned · ' : '') + dateLabel.format(new Date(item.date + 'T12:00:00')) + ' · ' + item.category;
+    button.append(meta);
+    button.onclick = () => switchTo(index);
+    li.append(button);
+    list.append(li);
+  });
+}
+
+function select(index) {
+  current = index;
+  const item = notices[index] || {};
+  form.reset();
+  for (const key of ['title','category','date','time','location','expires','summary','details']) {
+    fields[key].setCustomValidity('');
+    if (item[key] !== undefined) fields[key].value = item[key];
+  }
+  fields.pinned.checked = !!item.pinned;
+  byId('heading').textContent = index < 0 ? 'New notice' : 'Edit notice';
+  byId('remove').hidden = index < 0;
+  draft = false;
+  showList();
+}
+
+function switchTo(index) {
+  if (draft && !confirm('Discard unsaved edits to this notice?')) return;
+  select(index);
+  fields.title.focus();
+  status(changed ? 'Changes are ready to download.' : 'Editing a local copy.');
+}
+
+function load(board) {
+  if (!validBoard(board)) throw new Error('Invalid board');
+  byId('boardName').textContent = byId('name').value = board.name;
+  byId('contact').value = board.contact;
+  notices = board.notices;
+  changed = false;
+  select(notices.length ? 0 : -1);
+}
+
+function newId(title, date) {
+  const slug = title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'notice-' + date;
+  let id = slug;
+  let number = 2;
+  while (notices.some(item => item.id === id)) id = slug + '-' + number++;
+  return id;
+}
+
+function save() {
+  for (const key of ['title','summary']) {
+    fields[key].setCustomValidity(fields[key].value.trim() ? '' : 'Please enter text.');
+  }
+  if (!form.reportValidity()) return false;
+  const item = { ...notices[current], pinned:fields.pinned.checked };
+  for (const key of ['title','category','date','summary','details','time','location','expires']) {
+    item[key] = fields[key].value.trim();
+  }
+  if (current < 0) {
+    item.id = newId(item.title, item.date);
+    current = notices.length;
+  }
+  notices[current] = item;
+  changed = true;
+  select(current);
+  status('Notice saved in this tab. Download notices.js to keep your changes.');
+  return true;
+}
+
+byId('new').onclick = () => switchTo(-1);
+form.oninput = event => {
+  draft = true;
+  event.target.setCustomValidity('');
+  status('Unsaved notice. Save it before switching notices.');
+};
+form.onsubmit = event => {
+  event.preventDefault();
+  save();
+};
+byId('remove').onclick = () => {
+  if (current < 0 || !confirm('Delete “' + notices[current].title + '” from this copy?')) return;
+  notices.splice(current, 1);
+  changed = true;
+  select(Math.min(current, notices.length - 1));
+  status('Notice removed from this copy. Download notices.js to keep the change.');
+};
+byId('settings').oninput = event => {
+  event.target.setCustomValidity('');
+  byId('boardName').textContent = byId('name').value.trim();
+  changed = true;
+  status('Board settings changed in this tab. Download notices.js to keep them.');
+};
+byId('download').onclick = () => {
+  if (draft && !save()) return;
+  const board = { name:byId('name').value.trim(), contact:byId('contact').value.trim(), notices };
+  byId('name').setCustomValidity(board.name ? '' : 'Please enter a name.');
+  for (const key of ['name','contact']) {
+    if (!byId(key).checkValidity()) {
+      byId('settings').open = true;
+      byId(key).reportValidity();
+      return;
+    }
+  }
+  const data = JSON.stringify(board, null, 2).replaceAll('<', '\\u003c');
+  const file = new Blob(['window.NOTICE_BOARD = ', data, ';\n'], {type:'text/javascript;charset=utf-8'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = 'notices.js';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  changed = false;
+  status('Download requested. Check your downloads and replace the old notices.js manually.');
+};
+byId('open').onclick = () => byId('file').click();
+byId('file').onchange = async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  event.target.value = '';
+  try {
+    const source = (await file.text()).trim().replace(/^window\.NOTICE_BOARD\s*=\s*/, '').replace(/;\s*$/, '');
+    const board = JSON.parse(source);
+    if ((changed || draft) && !confirm('Replace this tab’s changes with the selected file?')) return;
+    load(board);
+    status('Local copy opened. Check the notices before downloading.');
+  } catch {
+    status('Could not read that board. Choose a notices.js file saved by this editor.', true);
+  }
+};
+window.addEventListener('beforeunload', event => {
+  if (changed || draft) {
+    event.preventDefault();
+    event.returnValue = true;
+  }
+});
+try {
+  load(window.NOTICE_BOARD);
+  status('Loaded the local dist/notices.js file.');
+} catch {
+  select(-1);
+  byId('settings').open = true;
+  status('No local board loaded. Open notices.js or enter your board settings to start.', true);
+}
+</script>
+</body>
+</html>
