@@ -4,9 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#133e46">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; base-uri 'none'">
   <title>Community notices</title>
   <link rel="icon" href="./mark.svg">
   <link rel="stylesheet" href="./board.css">
+  <script defer src="./notice-data.js"></script>
   <script defer src="./notices.js"></script>
   <script defer src="./board.js"></script>
 </head>
@@ -38,7 +40,7 @@
         <button id="mobile-calendar" class="outline" aria-expanded="false" aria-controls="aside"><span data-icon="calendar"></span>Browse by date</button>
         <div id="mobile-slot"></div>
         <div class="status" hidden><span id="match" aria-live="polite"></span><button id="reset">Clear filters</button></div>
-        <div id="cards"><p>Notices unavailable. Check that JavaScript is enabled and the notices file is installed.</p></div>
+        <div id="cards"><p>Notices are unavailable. Enable JavaScript or contact the board administrator to check the notices file.</p></div>
       </section>
       <div id="desktop-slot">
         <aside id="aside" aria-label="Community calendar">
@@ -57,7 +59,9 @@
   <dialog aria-labelledby="dialog-title">
     <button id="close" aria-label="Close"><span data-icon="close"></span></button>
     <div id="dialog-body"></div>
+    <div id="dialog-status" role="status"></div>
   </dialog>
+  <section id="print-notice" aria-hidden="true"></section>
   <div id="toast" role="status"></div>
 </body>
 </html>

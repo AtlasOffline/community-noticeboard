@@ -29,7 +29,8 @@
   header button.secondary:hover { background:#28545b }
   #download { background:#f3cd80; color:var(--pine) }
   #download:hover { background:#ffe0a4 }
-  .intro { padding:1.1rem 0 .95rem; font-size:.93rem; color:var(--muted) }
+  .intro { padding:1.1rem 0 .95rem; font-size:1rem; color:var(--muted) }
+  #blank { margin-top:.8rem }
   #status { font-weight:650; margin-top:.25rem; color:var(--sea) }
   #status.error { color:#a02c21 }
   .layout { display:grid; grid-template-columns:minmax(245px,31%) minmax(0,1fr); gap:1.25rem; align-items:start; margin-bottom:1.5rem }
@@ -81,7 +82,7 @@
 </header>
 <main class="wrap">
   <div class="intro">
-    <p>Changes stay in this tab. Save each notice, then download <strong>notices.js</strong>. Replace <strong>dist/notices.js</strong> with the download and upload the updated file to your site. This editor never publishes.</p>
+    <p>New community? Choose <strong>Board settings</strong> to start with a blank board. Changes stay in this tab until you download <strong>notices.js</strong>. Replace <strong>dist/notices.js</strong> with your download before uploading it. Everything in the file will be public.</p>
     <p id="status" role="status"></p>
   </div>
   <div class="layout">
@@ -91,6 +92,7 @@
         <label>Town or group name<input id="name" required></label>
         <label>Contact email<input type="email" id="contact" required></label>
         <p class="hint">Both appear on the public board.</p>
+        <button id="blank" class="secondary">Start a blank board</button>
       </details>
       <section class="panel">
         <div class="row"><h2>Notices <span id="count"></span></h2><button id="new" class="secondary">+ New notice</button></div>
@@ -113,7 +115,7 @@
         <label class="third">Event or start date *<input type="date" name="date" min="0001-01-01" max="9999-12-31" required></label>
         <label class="third">Local time<input type="time" name="time"></label>
         <label class="wide">Location<input name="location"></label>
-        <label class="third">Expires<input type="date" name="expires" min="0001-01-01" max="9999-12-31"></label>
+        <label class="third">Expires<input type="date" name="expires" min="0001-01-01" max="9999-12-31"><span class="hint">Last visible day. Blank keeps it on the board.</span></label>
         <label>Short summary *<textarea name="summary" rows="2" required></textarea></label>
         <label>More details<textarea name="details" rows="4"></textarea></label>
       </div>
@@ -125,13 +127,13 @@
   </div>
   <noscript>Enable JavaScript in this browser to edit the board.</noscript>
 </main>
+<script src="./dist/notice-data.js"></script>
 <script src="./dist/notices.js"></script>
 <script>
 'use strict';
 const byId = id => document.getElementById(id);
 const form = byId('editor');
 const fields = form.elements;
-const categories = [...fields.category.options].map(option => option.value);
 const dateLabel = new Intl.DateTimeFormat('en-US', {month:'short', day:'numeric', year:'numeric'});
 let notices = [];
 let current = -1;
@@ -143,38 +145,19 @@ function status(text, error = false) {
   byId('status').classList.toggle('error', error);
 }
 
-function isDate(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false;
-  const date = new Date(value);
-  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value);
-}
-
-function validBoard(board) {
-  const ids = new Set();
-  const text = value => typeof value === 'string' && value.trim();
-  if (!text(board?.name) || !text(board.contact) || !Array.isArray(board.notices)) return false;
-  return board.notices.every(item => {
-    if (!text(item?.id) || !/^[a-z0-9-]+$/.test(item.id) || ids.has(item.id)) return false;
-    ids.add(item.id);
-    return text(item.title) && text(item.summary) && categories.includes(item.category)
-      && isDate(item.date) && (!item.expires || isDate(item.expires))
-      && ['details','time','location','expires'].every(key => item[key] === undefined || typeof item[key] === 'string')
-      && (!item.time || /^([01]\d|2[0-3]):[0-5]\d$/.test(item.time))
-      && (item.pinned === undefined || typeof item.pinned === 'boolean');
-  });
-}
-
 function showList() {
   const list = byId('list');
   list.replaceChildren();
   byId('count').textContent = '(' + notices.length + ')';
+  const today = NoticeData.dateKey(new Date());
   notices.forEach((item, index) => {
     const li = document.createElement('li');
     const button = document.createElement('button');
     button.textContent = item.title;
     if (index === current) button.setAttribute('aria-current', 'true');
     const meta = document.createElement('span');
-    meta.textContent = (item.pinned ? 'Pinned · ' : '') + dateLabel.format(new Date(item.date + 'T12:00:00')) + ' · ' + item.category;
+    const expired = item.expires && item.expires < today;
+    meta.textContent = (expired ? 'Expired · ' : item.pinned ? 'Pinned · ' : '') + dateLabel.format(new Date(item.date + 'T12:00:00')) + ' · ' + item.category;
     button.append(meta);
     button.onclick = () => switchTo(index);
     li.append(button);
@@ -205,7 +188,7 @@ function switchTo(index) {
 }
 
 function load(board) {
-  if (!validBoard(board)) throw new Error('Invalid board');
+  if (!NoticeData.validBoard(board)) throw new Error('Invalid board');
   byId('boardName').textContent = byId('name').value = board.name;
   byId('contact').value = board.contact;
   notices = board.notices;
@@ -238,11 +221,25 @@ function save() {
   notices[current] = item;
   changed = true;
   select(current);
-  status('Notice saved in this tab. Download notices.js to keep your changes.');
+  if (item.expires && item.expires < NoticeData.dateKey(new Date())) {
+    status('Saved with a past expiry date. This notice will be hidden but still included in the download.', true);
+  } else {
+    status('Notice saved in this tab. Download notices.js to keep your changes.');
+  }
   return true;
 }
 
 byId('new').onclick = () => switchTo(-1);
+byId('blank').onclick = () => {
+  if (!confirm('Clear all notices, settings and unsaved edits in this tab? Your files will stay unchanged.')) return;
+  notices = [];
+  byId('name').value = byId('contact').value = '';
+  byId('boardName').textContent = 'New board';
+  changed = true;
+  select(-1);
+  byId('name').focus();
+  status('Enter your community name and public email, then add your first notice.');
+};
 form.oninput = event => {
   draft = true;
   event.target.setCustomValidity('');
@@ -276,8 +273,7 @@ byId('download').onclick = () => {
       return;
     }
   }
-  const data = JSON.stringify(board, null, 2).replaceAll('<', '\\u003c');
-  const file = new Blob(['window.NOTICE_BOARD = ', data, ';\n'], {type:'text/javascript;charset=utf-8'});
+  const file = new Blob([NoticeData.serialize(board)], {type:'text/javascript;charset=utf-8'});
   const link = document.createElement('a');
   link.href = URL.createObjectURL(file);
   link.download = 'notices.js';
@@ -292,13 +288,12 @@ byId('file').onchange = async event => {
   if (!file) return;
   event.target.value = '';
   try {
-    const source = (await file.text()).trim().replace(/^window\.NOTICE_BOARD\s*=\s*/, '').replace(/;\s*$/, '');
-    const board = JSON.parse(source);
+    const board = NoticeData.parse(await file.text());
     if ((changed || draft) && !confirm('Replace this tab’s changes with the selected file?')) return;
     load(board);
     status('Local copy opened. Check the notices before downloading.');
   } catch {
-    status('Could not read that board. Choose a notices.js file saved by this editor.', true);
+    status('Your board is unchanged. Check the file for missing or unexpected fields, duplicate IDs or invalid dates.', true);
   }
 };
 window.addEventListener('beforeunload', event => {

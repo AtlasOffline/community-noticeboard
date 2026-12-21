@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const board = window.NOTICE_BOARD;
-  if (!board || !Array.isArray(board.notices)) return;
+  if (!NoticeData.validBoard(board)) return;
   const $ = selector => document.querySelector(selector);
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
@@ -40,17 +40,16 @@
   document.querySelectorAll('[data-name]').forEach(node => node.textContent = board.name);
   document.title = board.name + ' · Community notices';
 
-  const categories = ['All notices','Meetings','Events','Services','Roads','Community'];
-  const pad = n => String(n).padStart(2,'0');
-  const dateKey = d => [String(d.getFullYear()).padStart(4,'0'), pad(d.getMonth()+1), pad(d.getDate())].join('-');
-  const today = dateKey(new Date());
+  const categories = ['All notices', ...NoticeData.categories];
+  const { dateKey, visible, upcoming, shareLink } = NoticeData;
+  let today = dateKey(new Date());
   const date = iso => new Date(iso + 'T12:00:00');
   const format = (d, options) => d.toLocaleDateString('en-US',options);
   const longDate = iso => format(date(iso), { month:'long',day:'numeric',year:'numeric' });
   const shortDate = iso => format(date(iso), { month:'short',day:'numeric' });
   const time = t => new Date('2000-01-01T'+t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
-  const active = board.notices.filter(n => !n.expires || n.expires >= today)
-    .sort((a,b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+  let active = visible(board.notices, today);
+  let agendaSource = [];
   const storage = 'notices/' + location.pathname.replace(/index\.html$/,'') + '/' + board.name;
   let saved = new Set();
   try { saved = new Set(JSON.parse(localStorage.getItem(storage) || '[]')); } catch {}
@@ -61,9 +60,10 @@
   const dialog = $('dialog');
   let toastTimer;
   function say(text) {
-    $('#toast').textContent = text;
+    const region = $(dialog.open ? '#dialog-status' : '#toast');
+    region.textContent = text;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => $('#toast').textContent = '',2400);
+    toastTimer = setTimeout(() => region.textContent = '',2400);
   }
   function button(cls,label,action) {
     const b = el('button', cls, label);
@@ -140,23 +140,32 @@
       .sort((a,b) => Number(!!b.pinned) - Number(!!a.pinned));
     $('.status').hidden = !query && !day && category === categories[0] && !savedOnly;
     $('#match').textContent = list.length + (savedOnly ? ' saved' : '') + (list.length === 1 ? ' notice' : ' notices') + (day ? ' · '+longDate(day) : '');
+    $('#reset').textContent = savedOnly && !day && !query && category === categories[0] ? 'View all notices' : 'Clear filters';
     $('#cards').replaceChildren(...list.map(card));
     if (!list.length) {
       const empty = el('div','empty');
       const fresh = savedOnly && !count;
-      empty.append(icon(fresh ? 'bookmark':'search'), el('h2',null,fresh ? 'No saved notices yet' : 'No matching notices'),
+      empty.append(icon(fresh ? 'bookmark':'search'), el('h2',null,fresh ? 'No saved notices yet' : active.length ? 'No matching notices' : 'No current notices'),
         el('p',null,fresh ? 'Use the bookmark on a notice to keep it on this device.' : active.length ? 'Try another search or clear your filters.' : 'Check back for new community updates.'));
       $('#cards').append(empty);
     }
     renderMonth(base);
-    const agenda = base.filter(n => n.date >= today && ['Meetings','Events','Community'].includes(n.category)).slice(0,3);
+    agendaSource = base;
+    renderAgenda();
+  }
+  function renderAgenda() {
+    const agenda = upcoming(agendaSource, new Date());
     $('.upcoming').hidden = !agenda.length;
-    $('#agenda').replaceChildren(...agenda.map(n => {
+    const list = $('#agenda');
+    if (agenda.length === list.children.length && agenda.every((n,i) => list.children[i].hash === '#notice-' + n.id)) return;
+    const focused = list.contains(document.activeElement) && document.activeElement.hash;
+    list.replaceChildren(...agenda.map(n => {
       const link = el('a');
       link.href = '#notice-' + n.id;
       link.append(el('span','small-date',shortDate(n.date)),el('span',null,n.title));
       return link;
     }));
+    if (focused) ([...list.children].find(link => link.hash === focused) || list.firstChild || $('#next')).focus({preventScroll:true});
   }
   function renderMonth(list) {
     $('#month').textContent = format(month,{month:'long',year:'numeric'});
@@ -188,7 +197,12 @@
     day = search.value = '';
     render();
   }
-  $('#all').onclick = $('#reset').onclick = () => reset(false);
+  $('#all').onclick = () => reset(false);
+  $('#reset').onclick = () => {
+    const keepSaved = savedOnly && (day || search.value.trim() || category !== categories[0]);
+    reset(Boolean(keepSaved));
+    $('.filters button').focus({preventScroll:true});
+  };
   $('#saved').onclick = () => reset(true);
   search.oninput = () => { day = ''; render(); };
   document.addEventListener('keydown', e => {
@@ -213,17 +227,38 @@
   mobile.addEventListener('change',positionCalendar);
 
   function openDialog(...parts) {
+    $('#toast').textContent = '';
+    $('#dialog-status').textContent = '';
     $('#dialog-body').replaceChildren(...parts);
     $('#dialog-body h2').id = 'dialog-title';
     if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
   }
+  let opener;
+  // Remember a board action separately from a direct link in a new tab.
+  document.addEventListener('click', e => {
+    const link = e.target.closest('a[href^="#notice-"]');
+    if (!link || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    e.preventDefault();
+    opener = { list: link.closest('#agenda') || $('#cards'), hash: link.hash };
+    try {
+      history.pushState({ fromBoard: true }, '', link.hash);
+    } catch { location.hash = link.hash; return; }
+    showLinkedNotice();
+  });
   function showLinkedNotice() {
+    if (!location.hash.startsWith('#notice-')) { dialog.close(); return; }
     const n = active.find(item => '#notice-'+item.id === location.hash);
-    if (!n) { dialog.close(); return; }
+    if (!n) {
+      openDialog(el('h2', null, 'Notice unavailable'),
+        el('p', null, 'This notice may have expired or been removed. Close this window to browse current notices.'));
+      return;
+    }
     const actions = el('div','actions');
     const share = button('outline','Copy link',async () => {
-      try { await navigator.clipboard.writeText(location.href); share.lastChild.textContent = 'Copied'; }
-      catch { window.prompt('Copy this notice link',location.href); }
+      const url = shareLink(location.href, n.id);
+      try { await navigator.clipboard.writeText(url); share.lastChild.textContent = 'Copied'; }
+      catch { window.prompt('Copy this notice link',url); }
     });
     share.prepend(icon('link'));
     if (location.protocol !== 'file:') actions.append(share);
@@ -242,12 +277,47 @@
   $('#close').onclick = () => dialog.close();
   dialog.addEventListener('click',e => { if (e.target === dialog) dialog.close(); });
   dialog.addEventListener('close',() => {
+    if (dialog.open) return;
+    if (opener) {
+      // Saving from the dialog may have replaced the whole list.
+      const origin = [...opener.list.querySelectorAll('a')].find(link => link.hash === opener.hash);
+      (origin || $('#notices')).focus({preventScroll:true});
+      opener = null;
+    }
     if (location.hash.startsWith('#notice-')) {
-      try { history.replaceState(null,'',location.href.split('#')[0]); }
+      try {
+        if (history.state?.fromBoard) history.back();
+        else history.replaceState(null,'',location.href.split('#')[0]);
+      }
       catch { location.hash=''; }
     }
   });
   window.addEventListener('hashchange',showLinkedNotice);
+
+  // A modal lives on the browser's top layer and can clip long printouts.
+  window.addEventListener('beforeprint', () => {
+    if (!dialog.open) return;
+    const print = $('#dialog-body').cloneNode(true);
+    print.removeAttribute('id');
+    print.querySelector('h2').removeAttribute('id');
+    print.querySelector('.actions')?.remove();
+    $('#print-notice').replaceChildren(el('strong', null, board.name), print);
+  });
+  window.addEventListener('afterprint', () => $('#print-notice').replaceChildren());
+
+  // Recheck expiry on return to an open tab and on displays left up overnight.
+  function refreshDates() {
+    const now = dateKey(new Date());
+    if (now === today) { renderAgenda(); return; }
+    today = now;
+    active = visible(board.notices, today);
+    if (day && !active.some(n => n.date === day)) day = '';
+    render();
+    if (dialog.open && location.hash.startsWith('#notice-')) showLinkedNotice();
+  }
+  window.addEventListener('pageshow', refreshDates);
+  document.addEventListener('visibilitychange', refreshDates);
+  setInterval(refreshDates, 60000);
   positionCalendar();
   render();
   showLinkedNotice();
