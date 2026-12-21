@@ -58,6 +58,39 @@ const fixture = {
   notices: [{id:'example', title:'Example', summary:'Public session', category:'Meetings', date:'2032-02-29'}],
 };
 
+test('save and delete confirmations stay beside the actions, including past expiry warnings', () => {
+  // Supply just the editor controls needed for a local edit, without a browser dependency.
+  const control = () => ({
+    value:'', append() {}, replaceChildren() {}, setAttribute() {}, setCustomValidity() {},
+    classList:{toggle() {}},
+  });
+  const controls = Object.fromEntries([...editor.matchAll(/\bid="([^"]+)"/g)].map(([,id]) => [id,control()]));
+  const fields = Object.fromEntries([...editor.matchAll(/\bname="([^"]+)"/g)].map(([,name]) => [name,control()]));
+  const form = controls.editor;
+  Object.assign(form, {elements:fields, reset() {}, reportValidity:() => true});
+  let reveals = 0;
+  controls['notice-actions'].scrollIntoView = () => reveals++;
+  const local = controls['notice-status'];
+  const script = new Script(editor.match(/<script>([\s\S]+?)<\/script>/)[1]);
+  script.runInNewContext({
+    window:{NOTICE_BOARD:structuredClone(fixture), addEventListener() {}},
+    document:{getElementById:id => controls[id], createElement:control},
+    NoticeData:store, confirm:() => true,
+  });
+  const submit = () => form.onsubmit({preventDefault() {}});
+  submit();
+  assert.match(local.textContent, /saved in this tab/);
+  assert.equal(controls.status.textContent, '');
+  fields.expires.value = '2000-01-01';
+  form.oninput({target:fields.expires});
+  assert.equal(local.textContent, '');
+  submit();
+  assert.match(local.textContent, /past expiry/);
+  controls.remove.onclick();
+  assert.match(local.textContent, /removed/);
+  assert.equal(reveals, 3);
+});
+
 test('a volunteer can reopen empty boards and export punctuation and multiline text intact', () => {
   const board = structuredClone(fixture);
   board.notices[0].details = "We’re open.\nBring A&B <notes>.";

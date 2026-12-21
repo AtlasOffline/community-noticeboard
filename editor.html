@@ -31,8 +31,9 @@
   #download:hover { background:#ffe0a4 }
   .intro { padding:1.1rem 0 .95rem; font-size:1rem; color:var(--muted) }
   #blank { margin-top:.8rem }
-  #status { font-weight:650; margin-top:.25rem; color:var(--sea) }
-  #status.error { color:#a02c21 }
+  p[role=status]:not(:empty) { font-weight:650; margin-top:.25rem; color:var(--sea) }
+  p[role=status].error:not(:empty) { color:#a02c21 }
+  #notice-status:not(:empty) { margin:0 0 .85rem; font-size:.92rem }
   .layout { display:grid; grid-template-columns:minmax(245px,31%) minmax(0,1fr); gap:1.25rem; align-items:start; margin-bottom:1.5rem }
   .panel { border:1px solid var(--line); background:white; border-radius:12px; padding:1.25rem; min-width:0 }
   details { margin-bottom:1rem }
@@ -120,9 +121,12 @@
         <label>Short summary *<textarea name="summary" rows="2" required></textarea></label>
         <label>More details<textarea name="details" rows="4"></textarea></label>
       </div>
-      <div class="row actions">
-        <button type="button" id="remove">Delete notice</button>
-        <button id="save">Save notice</button>
+      <div id="notice-actions">
+        <p id="notice-status" role="status"></p>
+        <div class="row actions">
+          <button type="button" id="remove">Delete notice</button>
+          <button id="save">Save notice</button>
+        </div>
       </div>
     </form>
   </div>
@@ -141,9 +145,12 @@ let current = -1;
 let draft = false;
 let changed = false;
 
-function status(text, error = false) {
-  byId('status').textContent = text;
-  byId('status').classList.toggle('error', error);
+function status(text, {error = false, notice = false} = {}) {
+  const target = byId(notice ? 'notice-status' : 'status');
+  byId(notice ? 'status' : 'notice-status').textContent = '';
+  target.textContent = text;
+  target.classList.toggle('error', error);
+  if (notice) byId('notice-actions').scrollIntoView({block:'nearest'});
 }
 
 function checkExpiry() {
@@ -209,7 +216,7 @@ function load(board) {
   select(notices.length ? 0 : -1);
 }
 
-function save() {
+function save({silent = false} = {}) {
   for (const key of ['title','summary']) {
     fields[key].setCustomValidity(fields[key].value.trim() ? '' : 'Please enter text.');
   }
@@ -223,10 +230,11 @@ function save() {
   notices[current] = item;
   changed = true;
   select(current);
-  if (item.expires && item.expires < NoticeData.dateKey(new Date())) {
-    status('Saved with a past expiry date. This notice will be hidden but still included in the download.', true);
-  } else {
-    status('Notice saved in this tab. Download notices.js to keep your changes.');
+  if (!silent) {
+    const expired = Boolean(item.expires && item.expires < NoticeData.dateKey(new Date()));
+    const message = expired ? 'Saved with a past expiry date. This notice will be hidden but still included in the download.'
+      : 'Notice saved in this tab. Download notices.js to keep your changes.';
+    status(message, {error:expired, notice:true});
   }
   return true;
 }
@@ -257,7 +265,7 @@ byId('remove').onclick = () => {
   notices.splice(current, 1);
   changed = true;
   select(Math.min(current, notices.length - 1));
-  status('Notice removed from this copy. Download notices.js to keep the change.');
+  status('Notice removed from this copy. Download notices.js to keep the change.', {notice:true});
 };
 byId('settings').oninput = event => {
   event.target.setCustomValidity('');
@@ -266,9 +274,8 @@ byId('settings').oninput = event => {
   status('Board settings changed in this tab. Download notices.js to keep them.');
 };
 byId('download').onclick = () => {
-  if (draft && !save()) return;
-  const board = { name:byId('name').value.trim(), contact:byId('contact').value.trim(), notices };
-  byId('name').setCustomValidity(board.name ? '' : 'Please enter a name.');
+  const name = byId('name').value.trim();
+  byId('name').setCustomValidity(name ? '' : 'Please enter a name.');
   for (const key of ['name','contact']) {
     if (!byId(key).checkValidity()) {
       byId('settings').open = true;
@@ -276,6 +283,8 @@ byId('download').onclick = () => {
       return;
     }
   }
+  if (draft && !save({silent:true})) return;
+  const board = { name, contact:byId('contact').value.trim(), notices };
   const file = new Blob([NoticeData.serialize(board)], {type:'text/javascript;charset=utf-8'});
   const link = document.createElement('a');
   link.href = URL.createObjectURL(file);
@@ -299,7 +308,7 @@ byId('file').onchange = async event => {
     load(board);
     status('Local copy opened. Check the notices before downloading.');
   } catch {
-    status('Your board is unchanged. Check the file for missing or unexpected fields, duplicate IDs or invalid dates.', true);
+    status('Your board is unchanged. Check the file for missing or unexpected fields, duplicate IDs or invalid dates.', {error:true});
   }
 };
 window.addEventListener('beforeunload', event => {
@@ -314,7 +323,7 @@ try {
 } catch {
   select(-1);
   byId('settings').open = true;
-  status('No local board loaded. Open notices.js or enter your board settings to start.', true);
+  status('No local board loaded. Open notices.js or enter your board settings to start.', {error:true});
 }
 </script>
 </body>
