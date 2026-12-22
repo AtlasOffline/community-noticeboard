@@ -196,8 +196,70 @@ test('a volunteer can reopen empty boards and export punctuation and multiline t
   assert.equal(store.parse(store.serialize(board)).notices.length, 0);
 });
 
+test('editing a date range validates before export and keeps a stable ID when cleared', async () => {
+  const app = openEditor();
+  const { edit, controls, fields, files } = app;
+  edit('endDate','2032-02-28');
+  controls.download.onclick();
+  assert.equal(files.length,0);
+  assert.equal(app.prompts.length,0);
+  assert.match(fields.endDate.validationMessage, /on or after/i);
+  assert.deepEqual(app.board,fixture);
+  edit('endDate','2032-03-01');
+  edit('expires','2032-02-29');
+  assert.match(controls['expiry-warning'].textContent,/before its end date/);
+  app.submit();
+  controls.download.onclick();
+  const saved = store.parse(await files[0].text()).notices[0];
+  assert.equal(saved.endDate,'2032-03-01');
+  assert.equal(saved.expires,'2032-02-29');
+  assert.equal(store.expiresEarly(saved),true);
+  assert.match(controls.status.textContent,/expires before its last calendar day/);
+  edit('endDate','');
+  assert.equal(controls['expiry-warning'].textContent,'');
+  controls.download.onclick();
+  const oneDay = store.parse(await files[1].text()).notices[0];
+  assert.equal(oneDay.id,saved.id);
+  assert.equal('endDate' in oneDay,false);
+  assert.equal(store.expiresEarly(oneDay),false);
+});
+
+test('calendar and search include the entire fictional closure and the overlapping meeting', () => {
+  const { notices } = store.parse(data);
+  const hits = day => Array.from(notices.filter(n => store.occursOn(n, day)),n => n.id);
+  assert.deepEqual(hits('2027-06-02'),['bridge-repairs']);
+  assert.deepEqual(hits('2027-06-03'),['bridge-repairs','council-june']);
+  assert.deepEqual(hits('2027-06-04'),['bridge-repairs']);
+  assert.deepEqual(hits('2027-06-05'),['market-opens']);
+  for (const text of ['2027-06-03','June 3','Jun 03','June 3, 2027']) {
+    const query = store.dateQuery(store.normalizeSearch(text));
+    assert.deepEqual(Array.from(notices.filter(query),n => n.id),hits('2027-06-03'));
+    assert.equal(query({date:'2027-06-30'}),false);
+  }
+  assert.equal(store.dateQuery('june 3, 2030')(notices[0]), false);
+  assert.equal(store.dateQuery('school'), null);
+  assert.equal(store.calendarEvent(notices[0]),false);
+  assert.equal(store.calendarEvent(notices[1]),true);
+});
+
+test('ranges cross months, years and leap days without changing expiry or duplicating events', () => {
+  const event = {...fixture.notices[0],date:'2031-12-31',endDate:'2032-03-01',time:'12:00'};
+  assert.equal(store.dateQuery('feb 29')(event),true);
+  assert.equal(store.dateQuery('february 30')(event),false);
+  assert.equal(store.occursOn(event,'2032-01-01'),true);
+  assert.equal(store.occursOn(event,'2031-12-30'),false);
+  assert.equal(store.occursOn(event,'2032-03-02'),false);
+  assert.match(store.dateLabel(event),/2031.*2032/);
+  assert.deepEqual(store.upcoming([event],new Date(2032,2,1,23,59)),[event]);
+  assert.deepEqual(store.upcoming([event],new Date(2032,2,2)),[]);
+  assert.equal(store.visible([event],'2032-03-02').length,1);
+  assert.equal(store.multiDay({...event,endDate:event.date}),false);
+  assert.equal(store.expiresEarly({...event,expires:event.endDate}),false);
+});
+
 test('editor rejects extra private fields, malformed values and duplicate links', () => {
   for (const override of [{staffNote:'internal'}, {time:'25:00'}, {id:'one two'},
+    {endDate:'2032-02-28'}, {endDate:'2032-02-30'}, {endDate:null}, {endDate:20320304},
     {date:'2033-02-29'}, {expires:'2032-06-31'}, {title:' '}, {pinned:'yes'}]) {
     const board = structuredClone(fixture);
     Object.assign(board.notices[0], override);

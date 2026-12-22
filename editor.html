@@ -7,74 +7,130 @@
 <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Notice editor · Community Noticeboard</title>
 <style>
-  :root { color-scheme: light; --pine:#133e46; --sea:#086559; --line:#d2dcd6; --muted:#506661; --paper:#f7f6ef }
+  :root { color-scheme: light; --pine:#133e46; --sea:#086559; --line:#d7e3de; --muted:#526a68; --paper:#f7faf8; --edge:#788f8a }
   * { box-sizing:border-box }
   [hidden] { display:none!important }
-  body { margin:0; font:1rem/1.45 system-ui,sans-serif; color:var(--pine); background:var(--paper) }
+  body { margin:0; font:1rem/1.45 "Segoe UI",system-ui,sans-serif; color:var(--pine); background:var(--paper) }
   h1,h2,p { margin:0 }
   h1,h2 { font:normal 2.1rem/1.14 Georgia,serif; letter-spacing:-.025em }
-  h2 { font-size:1.65rem }
+  h2 { font:650 1.32rem/1.2 'Segoe UI',system-ui,sans-serif; letter-spacing:-.03em }
   .wrap { width:min(1140px,94%); margin:auto }
-  header { background:var(--pine); color:white; padding:1.3rem 0; border-top:5px solid #eab960 }
+  header { background:white; border-bottom:1px solid var(--line); padding:1rem 0 }
+  .identity { display:flex; align-items:center; gap:.87rem }
+  .identity img { width:44px; height:44px }
+  .identity h1 { font-size:1.9rem; letter-spacing:-.045em }
   .row { display:flex; gap:.75rem; flex-wrap:wrap; align-items:center; justify-content:space-between }
-  .kicker { font-weight:700; font-size:.72rem; letter-spacing:.13em; text-transform:uppercase; color:#f5d08a; margin-bottom:.22rem }
+  .kicker { font-weight:700; font-size:.72rem; letter-spacing:.13em; text-transform:uppercase; color:var(--sea); margin-bottom:.18rem }
   button,input,select,textarea { font:inherit; color:inherit }
-  button { cursor:pointer; border:1px solid transparent; border-radius:6px; padding:.62rem .9rem; background:var(--sea); color:white; font-size:.91rem; font-weight:650 }
+  button { cursor:pointer; border:1px solid transparent; border-radius:9px; padding:.62rem 1rem; background:var(--sea); color:white; font-size:.91rem; font-weight:650 }
   button:hover { background:#0b504a }
-  button:focus-visible,summary:focus-visible,input:focus,select:focus,textarea:focus { outline:3px solid #d58d22; outline-offset:2px }
-  button.secondary { color:var(--sea); border-color:#8eaba3; background:white }
+  :focus-visible,input:focus,select:focus,textarea:focus { outline:3px solid #087c99; outline-offset:2px }
+  button.secondary { color:var(--sea); border-color:var(--edge); background:white }
   button.secondary:hover { background:#edf6f0 }
-  header .secondary { background:none; color:white }
-  header button.secondary { color:white; background:transparent }
-  header button.secondary:hover { background:#28545b }
-  #download { background:#f3cd80; color:var(--pine) }
-  #download:hover { background:#ffe0a4 }
-  .intro { padding:1.1rem 0 .95rem; font-size:1rem; color:var(--muted) }
+  .intro { padding:1rem 0; font-size:.93rem; color:var(--muted); text-wrap:pretty }
+  .intro strong { font-weight:600 }
+  .mobile-pick { display:none }
+  #download,#save { box-shadow:0 2px 5px #133e4610 }
+  #save { min-width:8.5rem }
+  #edit-state { font-size:.85rem; color:var(--muted); display:flex; align-items:center; gap:.36rem; font-weight:550 }
+  #edit-state::before { content:''; background:#8ca6a0; width:8px; height:8px; border-radius:100% }
+  #edit-state[data-state=draft]::before { background:#d18b20 }
+  #edit-state[data-state=saved]::before { background:#148565 }
+  #count { font-size:.95rem; color:var(--muted); font-weight:500 }
+  #new { padding:.5rem .76rem }
+  #boardName { font-weight:500; color:var(--sea) }
+  #settings { padding:1rem 1.2rem }
+  .row label:has([name=pinned]) { font-weight:550; font-size:.88rem; background:#f3f7f5; border-radius:7px; padding:.42rem .68rem }
+  .row label:has([name=pinned]:checked) { background:#fff2db; color:#804b0f }
+  #heading { font-size:1.5rem }
+  #editor { padding:1.45rem 1.6rem }
+  .panel { box-shadow:0 2px 5px #193d4204 }
+  .actions #remove { margin-right:auto }
+  .actions #save { margin-left:0 }
   #blank { margin-top:.8rem }
   p[role=status]:not(:empty) { font-weight:650; margin-top:.25rem; color:var(--sea) }
   p[role=status].error:not(:empty) { color:#a02c21 }
   #notice-status:not(:empty) { margin:0 0 .85rem; font-size:.92rem }
-  .layout { display:grid; grid-template-columns:minmax(245px,31%) minmax(0,1fr); gap:1.25rem; align-items:start; margin-bottom:1.5rem }
+  .layout { display:grid; grid-template-columns:minmax(285px,31%) minmax(0,1fr); gap:1.25rem; align-items:start; margin-bottom:1.5rem }
   .panel { border:1px solid var(--line); background:white; border-radius:12px; padding:1.25rem; min-width:0 }
   details { margin-bottom:1rem }
   summary { cursor:pointer; font-weight:650; overflow-wrap:anywhere }
   details label { margin-top:.8rem }
-  #list { padding:.4rem 0 0; list-style:none; margin:0; max-height:32rem; overflow:auto }
+  #list { padding:.4rem 0 0; list-style:none; margin:0; max-height:31.8rem; overflow:auto }
   #list li { border-top:1px solid var(--line); margin:.3rem 0; padding-top:.3rem }
-  #list button { width:100%; text-align:left; color:var(--pine); background:transparent; padding:.7rem; overflow-wrap:anywhere }
+  #list button { width:100%; text-align:left; color:var(--pine); background:transparent; padding:.7rem .78rem; overflow-wrap:anywhere; font-size:.94rem; font-weight:600 }
   #list button:hover { background:#f3f7f4 }
   #list button[aria-current=true] { background:#e5f2ed; box-shadow:inset 4px 0 var(--sea) }
   #list button:focus-visible { outline-offset:-3px }
   #list span,.hint { display:block; color:var(--muted); font-size:.83rem; font-weight:450; margin-top:.22rem }
   #list .warning,#expiry-warning { color:#89500b; font-weight:650 }
-  .fields { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.8rem 1rem; margin:1rem 0 }
+  #date-warning { color:#a02c21; font-weight:650 }
+  .hint:empty { margin:0 }
+  .fields { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.78rem 1rem; margin:1rem 0 }
   label { display:block; font-size:.9rem; font-weight:650; grid-column:span 6; min-width:0 }
-  .third { grid-column:span 2 }
-  .wide { grid-column:span 4 }
-  input:not([type=checkbox]),textarea,select { min-width:0; width:100%; border:1px solid #95aaa4; background:#fff; padding:.54rem .62rem; border-radius:5px; display:block; margin-top:.25rem; font-size:1rem; font-weight:400 }
+  .third { grid-column:span 2; min-width:0 }
+  input:not([type=checkbox]),textarea,select { min-width:0; width:100%; border:1px solid var(--edge); background:#fff; padding:.54rem .62rem; border-radius:8px; display:block; margin-top:.25rem; font-size:1rem; font-weight:400 }
+  input[aria-invalid=true] { border-color:#a02c21 }
   textarea { resize:vertical }
   input[type=checkbox] { width:1.13rem; height:1.13rem; margin:0 .32rem 0 0; vertical-align:middle; accent-color:var(--sea) }
   .actions { border-top:1px solid var(--line); padding-top:1rem }
   #remove { color:#9d3429; background:transparent; padding-left:.2rem }
   #remove:hover { text-decoration:underline }
   #save { margin-left:auto }
-  @media (max-width:840px) {
+  @media (max-width:940px) {
     .layout { grid-template-columns:minmax(0,1fr) }
-    #list { max-height:12rem }
-    .panel { padding:1rem }
+    .wrap { width:min(92%,47rem) }
+    .layout { gap:.75rem }
+    #list, .desktop-title { display:none }
+    .panel,#settings,#editor { padding:1rem }
+    #settings { padding:.78rem 1rem; margin-bottom:.68rem }
+    #chooser { padding:0; border:none; box-shadow:none; background:transparent }
+    #chooser .row { flex-wrap:nowrap; gap:.55rem }
+    .mobile-pick { display:block; flex:1; min-width:0 }
+    #picker { margin:0; font-weight:600; height:44px; border-radius:9px; text-overflow:ellipsis }
+    #new { flex:none; min-height:44px }
   }
-  @media (max-width:540px) {
-    .third,.wide { grid-column:span 6 }
-    .row { gap:.65rem }
-    header button { flex:1; padding:.6rem }
-    header .row .row { width:100% }
+  @media (max-width:670px) {
+    header { padding:.85rem 0; position:static }
+    .identity { gap:.7rem }
+    .identity h1 { font-size:1.56rem }
+    .identity img { width:38px; height:38px }
+    .kicker { font-size:.66rem }
+    .row { gap:.6rem }
+    header button { flex:1; padding:.62rem .4rem; font-size:.91rem }
+    header .row .row { width:100%; gap:.45rem }
+    .intro { font-size:.86rem; padding:.75rem 0 }
+    .intro a { display:inline-block }
+    #heading { font-size:1.3rem }
+    #notice-actions { background:#fff; position:sticky; bottom:0; margin:0 -1rem -1rem; padding:.65rem 1rem .7rem; box-shadow:0 -6px 18px #18353409; border-top:1px solid var(--line); border-radius:0 0 12px 12px }
+    .actions { padding-top:0; border:0; row-gap:.28rem }
+    #save { min-width:0 }
+    .actions #edit-state { flex-basis:100%; order:-1; font-size:.81rem }
+    #notice-status:not(:empty) { margin-bottom:.25rem; padding-top:.35rem; font-size:.86rem }
+    #notice-actions:has(#notice-status:not(:empty)) #edit-state { display:none }
+    #notice-actions:has(#notice-status:not(:empty)) { scroll-margin-bottom:1rem }
+    #notice-actions:has(#remove[hidden]) #save { width:100% }
+    .fields .third { grid-column:span 3 }
+    .fields .third:has([name=location]),.fields .third:has([name=expires]) { grid-column:span 6 }
+    .fields { gap:.73rem .6rem }
+    input,select,textarea { scroll-margin-bottom:9rem }
+    .row label:has([name=pinned]) { font-size:.825rem }
+    label { font-size:.86rem }
+    #settings summary { font-size:.92rem }
+    #new { font-size:.87rem; padding:.4rem .58rem }
   }
+  @media (max-width:374px) {
+    .fields .third { grid-column:span 6 }
+    header button { font-size:.85rem; padding:.62rem .2rem }
+    #new { font-size:.84rem }
+  }
+  @media (max-height:560px) { #notice-actions { position:static } }
 </style>
 </head>
 <body>
 <header>
   <div class="wrap row">
-    <div><p class="kicker">Community Noticeboard · Offline</p><h1>Notice editor</h1></div>
+    <div class="identity"><img src="./dist/mark.svg" alt=""><div><p class="kicker">Community Noticeboard · Offline</p><h1>Notice editor</h1></div></div>
     <div class="row">
       <input type="file" id="file" accept=".js,.json" hidden>
       <button class="secondary" id="open">Open notices.js</button>
@@ -88,20 +144,22 @@
     <p id="status" role="status"></p>
   </div>
   <div class="layout">
-    <aside>
+    <aside aria-label="Board settings and notice selection">
       <details class="panel" id="settings">
         <summary>Board settings · <span id="boardName"></span></summary>
-        <label>Town or group name<input id="name" required></label>
-        <label>Contact email<input type="email" id="contact" required></label>
-        <p class="hint">Both appear on the public board.</p>
+        <label>Town or group name *<input id="name" required></label>
+        <label>Contact email *<input type="email" id="contact" required></label>
+        <p class="hint">Both are required and appear on the public board.</p>
         <button id="blank" class="secondary">Start a blank board</button>
       </details>
-      <section class="panel">
-        <div class="row"><h2>Notices <span id="count"></span></h2><button id="new" class="secondary">+ New notice</button></div>
+      <section class="panel" id="chooser">
+        <div class="row"><h2 class="desktop-title">Notices <span id="count"></span></h2>
+          <label class="mobile-pick"><select id="picker" aria-label="Choose a notice"></select></label>
+          <button id="new" class="secondary">+ New notice</button></div>
         <ul id="list"></ul>
       </section>
     </aside>
-    <form id="editor" class="panel">
+    <form id="editor" class="panel" aria-labelledby="heading">
       <div class="row">
         <h2 id="heading">Edit notice</h2>
         <label><input type="checkbox" name="pinned">Pin to top</label>
@@ -114,10 +172,19 @@
             <option>Meetings</option><option>Events</option><option>Services</option><option>Roads</option><option>Community</option>
           </select>
         </label>
-        <label class="third">Event or start date *<input type="date" name="date" min="0001-01-01" max="9999-12-31" required></label>
-        <label class="third">Local time<input type="time" name="time"></label>
-        <label class="wide">Location<input name="location"></label>
-        <label class="third">Expires<input type="date" name="expires" min="0001-01-01" max="9999-12-31" aria-describedby="expiry-hint expiry-warning"><span class="hint" id="expiry-hint">Last visible day. Blank keeps it on the board.</span><span class="hint" id="expiry-warning" role="status"></span></label>
+        <label class="third">Local start time<input type="time" name="time"></label>
+        <label class="third">Location<input name="location"></label>
+        <label class="third">Start date *<input type="date" name="date" min="0001-01-01" max="9999-12-31" required></label>
+        <div class="third">
+          <label>End date<input type="date" name="endDate" min="0001-01-01" max="9999-12-31" aria-describedby="end-hint date-warning"></label>
+          <span class="hint" id="end-hint">Last day on the calendar. Leave blank for one day.</span>
+          <span class="hint" id="date-warning" role="status"></span>
+        </div>
+        <div class="third">
+          <label>Expires<input type="date" name="expires" min="0001-01-01" max="9999-12-31" aria-describedby="expiry-hint expiry-warning"></label>
+          <span class="hint" id="expiry-hint">Last day on the board. Leave blank to keep the notice.</span>
+          <span class="hint" id="expiry-warning" role="status"></span>
+        </div>
         <label>Short summary *<textarea name="summary" rows="2" required></textarea></label>
         <label>More details<textarea name="details" rows="4"></textarea></label>
       </div>
@@ -125,6 +192,7 @@
         <p id="notice-status" role="status"></p>
         <div class="row actions">
           <button type="button" id="remove">Delete notice</button>
+          <span id="edit-state">No changes</span>
           <button id="save">Save notice</button>
         </div>
       </div>
@@ -139,28 +207,54 @@
 const byId = id => document.getElementById(id);
 const form = byId('editor');
 const fields = form.elements;
+const noticeFields = ['title','category','time','location','date','endDate','expires','summary','details'];
 const dateLabel = new Intl.DateTimeFormat('en-US', {month:'short', day:'numeric', year:'numeric'});
 let notices = [];
 let current = -1;
 let draft = false;
 let changed = false;
 
+// Avoid repeating a live announcement on every keystroke.
+function announce(id, message) {
+  const region = byId(id);
+  if (region.textContent !== message) region.textContent = message;
+}
+
 function status(text, {error = false, notice = false} = {}) {
-  const target = byId(notice ? 'notice-status' : 'status');
-  byId(notice ? 'status' : 'notice-status').textContent = '';
-  target.textContent = text;
-  target.classList.toggle('error', error);
+  const state = byId('edit-state');
+  state.textContent = draft ? 'Unsaved edits' : changed ? 'Saved in this tab' : 'No pending edits';
+  state.setAttribute('data-state',draft ? 'draft' : changed ? 'saved' : 'idle');
+  const target = notice ? 'notice-status' : 'status';
+  announce(notice ? 'status' : 'notice-status', '');
+  announce(target, text);
+  byId(target).classList.toggle('error', error);
   if (notice) byId('notice-actions').scrollIntoView({block:'nearest'});
 }
 
-function checkExpiry() {
-  const early = NoticeData.expiresEarly({date:fields.date.value, expires:fields.expires.value});
-  byId('expiry-warning').textContent = early ? 'This notice will disappear before its start date.' : '';
+function checkDates() {
+  const date = fields.date.value, endDate = fields.endDate.value, expires = fields.expires.value;
+  const invalid = Boolean(date && endDate && endDate < date);
+  const message = invalid ? 'Choose an end date on or after the start date.' : '';
+  fields.endDate.min = date || '0001-01-01';
+  fields.endDate.setCustomValidity(message);
+  fields.endDate.setAttribute('aria-invalid', String(invalid));
+  announce('date-warning', message);
+  const early = !invalid && NoticeData.expiresEarly({date, endDate, expires});
+  const boundary = expires < date ? 'start' : 'end';
+  announce('expiry-warning', early ? 'This notice will disappear before its ' + boundary + ' date.' : '');
 }
 
 function showList() {
   const list = byId('list');
   list.replaceChildren();
+  const picker = byId('picker');
+  picker.replaceChildren();
+  if (current < 0) {
+    const fresh = document.createElement('option');
+    fresh.textContent = 'New notice';
+    fresh.value = '-1';
+    picker.append(fresh);
+  }
   byId('count').textContent = '(' + notices.length + ')';
   const today = NoticeData.dateKey(new Date());
   notices.forEach((item, index) => {
@@ -170,25 +264,33 @@ function showList() {
     if (index === current) button.setAttribute('aria-current', 'true');
     const meta = document.createElement('span');
     const expired = item.expires && item.expires < today;
-    meta.textContent = (expired ? 'Expired · ' : item.pinned ? 'Pinned · ' : '') + dateLabel.format(new Date(item.date + 'T12:00:00')) + ' · ' + item.category;
+    const start = NoticeData.date(item.date);
+    const dates = item.endDate ? dateLabel.formatRange(start, NoticeData.date(item.endDate)) : dateLabel.format(start);
+    const prefix = expired ? 'Expired · ' : item.pinned ? 'Pinned · ' : '';
+    meta.textContent = prefix + dates + ' · ' + item.category;
     button.append(meta);
     if (NoticeData.expiresEarly(item)) {
       const warning = document.createElement('span');
       warning.className = 'warning';
-      warning.textContent = 'Expires before start';
+      warning.textContent = item.expires < item.date ? 'Expires before start' : 'Expires before end';
       button.append(warning);
     }
+    const option = document.createElement('option');
+    option.textContent = (expired ? 'Expired · ' : '') + item.title + ' · ' + dates;
+    option.value = String(index);
+    picker.append(option);
     button.onclick = () => switchTo(index);
     li.append(button);
     list.append(li);
   });
+  picker.value = String(current);
 }
 
 function select(index) {
   current = index;
   const item = notices[index] || {};
   form.reset();
-  for (const key of ['title','category','date','time','location','expires','summary','details']) {
+  for (const key of noticeFields) {
     fields[key].setCustomValidity('');
     if (item[key] !== undefined) fields[key].value = item[key];
   }
@@ -196,14 +298,18 @@ function select(index) {
   byId('heading').textContent = index < 0 ? 'New notice' : 'Edit notice';
   byId('remove').hidden = index < 0;
   draft = false;
-  checkExpiry();
+  checkDates();
   showList();
 }
 
-function switchTo(index) {
+function switchTo(index, focusTitle = true) {
+  if (index >= 0 && index === current) {
+    if (focusTitle) fields.title.focus();
+    return;
+  }
   if (draft && !confirm('Discard unsaved edits to this notice?')) return;
   select(index);
-  fields.title.focus();
+  if (focusTitle) fields.title.focus();
   status(changed ? 'Changes are ready to download.' : 'Editing a local copy.');
 }
 
@@ -211,20 +317,23 @@ function load(board) {
   if (!NoticeData.validBoard(board)) throw new Error('Invalid board');
   byId('boardName').textContent = byId('name').value = board.name;
   byId('contact').value = board.contact;
+  byId('name').setCustomValidity('');
   notices = board.notices;
   changed = false;
   select(notices.length ? 0 : -1);
 }
 
 function readNotice() {
+  checkDates();
   for (const key of ['title','summary']) {
     fields[key].setCustomValidity(fields[key].value.trim() ? '' : 'Please enter text.');
   }
   if (!form.reportValidity()) return;
   const item = { ...notices[current], pinned:fields.pinned.checked };
-  for (const key of ['title','category','date','summary','details','time','location','expires']) {
+  for (const key of noticeFields) {
     item[key] = fields[key].value.trim();
   }
+  if (!item.endDate) delete item.endDate;
   item.id = NoticeData.idForNotice(item, notices);
   return item;
 }
@@ -236,6 +345,11 @@ function save(item) {
   select(current);
 }
 
+byId('picker').onchange = () => {
+  // Keep keyboard focus in the picker while moving between options.
+  switchTo(Number(byId('picker').value), false);
+  byId('picker').value = String(current);
+};
 byId('new').onclick = () => switchTo(-1);
 byId('blank').onclick = () => {
   if (!confirm('Clear all notices, settings and unsaved edits in this tab? Your files will stay unchanged.')) return;
@@ -250,8 +364,8 @@ byId('blank').onclick = () => {
 form.oninput = event => {
   draft = true;
   event.target.setCustomValidity('');
-  if (event.target === fields.date || event.target === fields.expires) checkExpiry();
-  status('Unsaved notice. Save it before switching notices.');
+  if ([fields.date, fields.endDate, fields.expires].includes(event.target)) checkDates();
+  status('Unsaved edits. Save before switching notices.');
 };
 form.onsubmit = event => {
   event.preventDefault();
@@ -305,8 +419,8 @@ byId('download').onclick = () => {
   if (item) save(item);
   changed = false;
   const early = notices.filter(NoticeData.expiresEarly).length;
-  const warning = early === 1 ? ' One notice expires before its start date.'
-    : early ? ' ' + early + ' notices expire before their start dates.' : '';
+  const warning = early === 1 ? ' One notice expires before its last calendar day.'
+    : early ? ' ' + early + ' notices expire before their last calendar day.' : '';
   status('Download requested. Check your downloads and replace the old notices.js manually.' + warning);
 };
 byId('open').onclick = () => byId('file').click();

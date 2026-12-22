@@ -29,7 +29,7 @@
         <p>Local updates, meetings, and events in <span data-name>our community</span>.</p>
         <label class="search">
           <span data-icon="search"></span>
-          <input type="search" id="search" placeholder="Search notices" aria-label="Search notices" autocomplete="off">
+          <input type="search" id="search" placeholder="Search by title, date or place" aria-label="Search notices" autocomplete="off">
           <kbd aria-hidden="true">/</kbd>
         </label>
       </div>
@@ -37,7 +37,12 @@
     <div class="wrap layout">
       <section id="notices" aria-label="Notices" tabindex="-1">
         <div class="filters" role="group" aria-label="Filter by category"></div>
-        <button id="mobile-calendar" class="outline" aria-expanded="false" aria-controls="aside"><span data-icon="calendar"></span>Browse by date</button>
+        <div class="mobile-tools">
+          <label class="category-picker"><select aria-label="Category" id="category"></select></label>
+          <button id="mobile-calendar" class="outline" aria-expanded="false" aria-controls="aside">
+            <span data-icon="calendar"></span><span id="date-label">Browse by date</span>
+          </button>
+        </div>
         <div id="mobile-slot"></div>
         <div class="status" hidden><span id="match" aria-live="polite"></span><button id="reset">Clear filters</button></div>
         <div id="cards"><p>Notices are unavailable. Enable JavaScript or contact the board administrator to check the notices file.</p></div>

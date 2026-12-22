@@ -1,6 +1,6 @@
 .sample-bar { background:#133e46; color:#fff; font:600 .88rem/1.4 system-ui,sans-serif }
-.sample-bar .wrap { min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:.65rem }
-.sample-bar a { color:#ffdb92; padding:.6rem 0 }
+.sample-bar .wrap { min-height:36px; display:flex; align-items:center; justify-content:space-between; gap:.65rem }
+.sample-bar a { color:#ffdb92; padding:.45rem 0 }
 .sample-bar a:hover,.intro a:hover { text-decoration:underline }
 .sample-bar a span { margin-left:.2rem }
 .intro a { font-weight:650; color:#086559; white-space:nowrap; text-decoration:none }
@@ -10,6 +10,10 @@
 #preview-window > div { padding:.65rem 1.2rem; font-size:.93rem; border-bottom:1px solid #d2dcd6 }
 #preview-window iframe { width:100%; flex:1; min-height:0; border:0 }
 body:has(#preview-window[open]) { overflow:hidden }
+@media (max-width:720px) {
+  .sample-bar .wrap { min-height:44px }
+  .sample-bar a { padding:.6rem 0 }
+}
 @media (max-width:540px) {
   .sample-bar { font-size:.78rem }
   #preview-window > div { padding:.5rem; font-size:.8rem }

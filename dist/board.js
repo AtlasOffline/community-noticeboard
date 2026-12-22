@@ -42,6 +42,7 @@
 
   const categories = ['All notices', ...NoticeData.categories];
   const { dateKey, visible, upcoming, shareLink, date, longDate, shortDate, time, normalizeSearch, searchText } = NoticeData;
+  const { occursOn, multiDay, dateLabel, dateQuery, calendarEvent, calendarFile } = NoticeData;
   const searchIndex = new Map(board.notices.map(n => [n.id, searchText(n)]));
   let today = dateKey(new Date());
   let active = visible(board.notices, today);
@@ -50,9 +51,14 @@
   let saved = new Set();
   try { saved = new Set(JSON.parse(localStorage.getItem(storage) || '[]')); } catch {}
   let category = categories[0], day = '', savedOnly = false;
-  const first = active.find(n => n.date >= today) || active[0];
-  let month = date((first?.date || today).slice(0,7)+'-01');
+  const first = active.some(n => occursOn(n,today)) ? today : (active.find(n => n.date >= today) || active[0])?.date;
+  let month = date((first || today).slice(0,7)+'-01');
   const search = $('#search');
+  const phone = matchMedia('(max-width: 720px)');
+  const fullHint = search.placeholder;
+  const searchHint = () => { search.placeholder = phone.matches ? 'Search notices' : fullHint; };
+  phone.addEventListener('change', searchHint);
+  searchHint();
   const dialog = $('dialog');
   let toastTimer;
   function say(text) {
@@ -66,9 +72,12 @@
     b.onclick = action;
     return b;
   }
-  function details(n) {
+  function details(n, compact = false) {
     const block = el('div','meta');
-    for (const [kind, value] of [['calendar',longDate(n.date)],['clock',n.time && time(n.time)],['location',n.location]]) {
+    const crossMonth = multiDay(n) && n.endDate.slice(0,7) !== n.date.slice(0,7);
+    const dates = compact ? (crossMonth ? 'Through ' + longDate(n.endDate) : '') : dateLabel(n);
+    const clock = n.time && (multiDay(n) ? 'Starts ' : '') + time(n.time);
+    for (const [kind, value] of [['calendar',dates],['clock',clock],['location',n.location]]) {
       if (!value) continue;
       const item = el('span',null,value);
       item.prepend(icon(kind));
@@ -99,11 +108,21 @@
   function card(n) {
     const article = el('article',n.category);
     article.dataset.id = n.id;
-    const tile = el('div','tile');
-    tile.append(icon(n.category));
+    const tile = el('time','tile');
+    tile.dateTime = n.date;
+    tile.setAttribute('aria-label',dateLabel(n));
+    tile.title = dateLabel(n);
+    const when = date(n.date);
+    const sameMonthRange = multiDay(n) && n.date.slice(0,7) === n.endDate.slice(0,7);
+    const days = sameMonthRange ? when.getDate() + '–' + date(n.endDate).getDate() : when.getDate();
+    tile.classList.toggle('range', sameMonthRange);
+    tile.append(el('span',null,when.toLocaleDateString('en-US',{month:'short'})),
+      el('strong',null,days), el('small',null,when.getFullYear()));
     const body = el('div','body');
     const labels = el('div','labels');
-    labels.append(el('span','tag',n.category));
+    const categoryTag = el('span','tag',n.category);
+    categoryTag.prepend(icon(n.category));
+    labels.append(categoryTag);
     if (n.pinned) {
       const pin = el('span','pin','Pinned');
       pin.prepend(icon('pin'));
@@ -113,14 +132,23 @@
     const link = el('a',null,n.title);
     link.href = '#notice-' + n.id;
     title.append(link);
-    body.append(labels,title,el('p',null,n.summary),details(n));
+    const summary = el('p',null,n.summary);
+    const meta = details(n,true);
+    body.append(labels,title,summary);
+    if (meta.childElementCount) body.append(meta);
     article.append(tile,body,saveButton(n));
     return article;
   }
 
   for (const c of categories) {
     $('.filters').append(button('',c,() => { category = c; day = ''; render(); }));
+    $('#category').append(el('option',null,c));
   }
+  $('#category').onchange = () => {
+    category = $('#category').value;
+    day = '';
+    render();
+  };
   function render() {
     $('#all').setAttribute('aria-pressed',!savedOnly);
     $('#saved').setAttribute('aria-pressed',savedOnly);
@@ -128,11 +156,15 @@
     $('#saved-count').hidden = !count;
     $('#saved-count').textContent = count;
     for (const b of $('.filters').children) b.setAttribute('aria-pressed',b.textContent === category);
+    $('#category').value = category;
+    $('#date-label').textContent = day ? longDate(day) : 'Browse by date';
+    $('#mobile-calendar').classList.toggle('chosen', !!day);
     const query = normalizeSearch(search.value);
+    const byDate = dateQuery(query);
     const base = active.filter(n => (!savedOnly || saved.has(n.id))
       && (category === categories[0] || category === n.category)
-      && searchIndex.get(n.id).includes(query));
-    const list = base.filter(n => !day || n.date === day)
+      && (byDate ? byDate(n) : searchIndex.get(n.id).includes(query)));
+    const list = base.filter(n => !day || occursOn(n,day))
       .sort((a,b) => Number(!!b.pinned) - Number(!!a.pinned));
     $('.status').hidden = !query && !day && category === categories[0] && !savedOnly;
     $('#match').textContent = list.length + (savedOnly ? ' saved' : '') + (list.length === 1 ? ' notice' : ' notices') + (day ? ' · '+longDate(day) : '');
@@ -153,12 +185,14 @@
     const agenda = upcoming(agendaSource, new Date());
     $('.upcoming').hidden = !agenda.length;
     const list = $('#agenda');
-    if (agenda.length === list.children.length && agenda.every((n,i) => list.children[i].hash === '#notice-' + n.id)) return;
+    const label = n => n.date < today ? 'Ongoing' : shortDate(n.date);
+    if (agenda.length === list.children.length && agenda.every((n,i) =>
+      list.children[i].hash === '#notice-' + n.id && list.children[i].firstChild.textContent === label(n))) return;
     const focused = list.contains(document.activeElement) && document.activeElement.hash;
     list.replaceChildren(...agenda.map(n => {
       const link = el('a');
       link.href = '#notice-' + n.id;
-      link.append(el('span','small-date',shortDate(n.date)),el('span',null,n.title));
+      link.append(el('span','small-date',label(n)),el('span',null,n.title));
       return link;
     }));
     if (focused) ([...list.children].find(link => link.hash === focused) || list.firstChild || $('#next')).focus({preventScroll:true});
@@ -170,7 +204,7 @@
     for (let i=0; i<month.getDay(); i++) grid.append(el('span'));
     for (let d = new Date(month); d.getMonth() === month.getMonth(); d.setDate(d.getDate()+1)) {
       const key = dateKey(d);
-      const hits = list.filter(n => n.date === key);
+      const hits = list.filter(n => occursOn(n,key));
       if (!hits.length) { grid.append(el('span','date',d.getDate())); continue; }
       const b = button('date',d.getDate(),() => {
         day = day === key ? '' : key;
@@ -197,12 +231,12 @@
   $('#reset').onclick = () => {
     const keepSaved = savedOnly && (day || search.value.trim() || category !== categories[0]);
     reset(Boolean(keepSaved));
-    $('.filters button').focus({preventScroll:true});
+    (phone.matches ? $('#category') : $('.filters button')).focus({preventScroll:true});
   };
   $('#saved').onclick = () => reset(true);
   search.oninput = () => { day = ''; render(); };
   document.addEventListener('keydown', e => {
-    if (e.key === '/' && !dialog.open && e.target !== search && !e.ctrlKey && !e.metaKey) {
+    if (e.key === '/' && !dialog.open && !e.target.matches('input,select,textarea') && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault(); search.focus();
     }
   });
@@ -257,7 +291,23 @@
       catch { window.prompt('Copy this notice link',url); }
     });
     share.prepend(icon('link'));
-    if (location.protocol !== 'file:') actions.append(share);
+    if (!document.body.hasAttribute('data-preview')) {
+      if (calendarEvent(n)) {
+        const add = button('outline calendar-download','Add to calendar',() => {
+          const file = new Blob([calendarFile(n)], {type:'text/calendar;charset=utf-8'});
+          const link = el('a');
+          link.href = URL.createObjectURL(file);
+          link.download = n.id + '.ics';
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+          say('Open the .ics file in your calendar. Changes won’t sync automatically.');
+        });
+        add.title = 'Download an .ics file in local time';
+        add.prepend(icon('calendar'));
+        actions.append(add);
+      }
+      if (location.protocol !== 'file:') actions.append(share);
+    }
     const print = button('outline','Print',() => window.print());
     print.prepend(icon('print'));
     actions.append(print, saveButton(n));
@@ -307,7 +357,7 @@
     if (now === today) { renderAgenda(); return; }
     today = now;
     active = visible(board.notices, today);
-    if (day && !active.some(n => n.date === day)) day = '';
+    if (day && !active.some(n => occursOn(n,day))) day = '';
     render();
     if (dialog.open && location.hash.startsWith('#notice-')) showLinkedNotice();
   }

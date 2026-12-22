@@ -27,4 +27,9 @@ test('the live demo links to the editor and previews a separate copy without pub
   assert.match(files['editor.html'], /sandbox="allow-scripts allow-modals"/);
   assert.match(files['editor.html'], /Nothing is published/);
   assert.match(files['editor.html'], /Include your unsaved notice edits/);
+  assert.match(files['editor.html'], /name="endDate"/);
+  assert.match(files['editor.html'], /data-preview/);
+  assert.match(files['index.html'], /"endDate": "2027-06-04"/);
+  assert.match(files['index.html'], /Add to calendar/);
+  assert.doesNotMatch(files['index.html'], /<body data-preview>/);
 });

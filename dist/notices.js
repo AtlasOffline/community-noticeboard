@@ -7,6 +7,7 @@ window.NOTICE_BOARD = {
       "title": "Harbor Bridge closed for repairs",
       "category": "Roads",
       "date": "2027-06-02",
+      "endDate": "2027-06-04",
       "time": "07:00",
       "location": "Harbor Bridge",
       "summary": "The bridge will close to vehicles June 2–4 while crews replace the timber decking.",
