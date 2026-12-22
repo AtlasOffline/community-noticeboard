@@ -58,37 +58,132 @@ const fixture = {
   notices: [{id:'example', title:'Example', summary:'Public session', category:'Meetings', date:'2032-02-29'}],
 };
 
-test('save and delete confirmations stay beside the actions, including past expiry warnings', () => {
-  // Supply just the editor controls needed for a local edit, without a browser dependency.
-  const control = () => ({
-    value:'', append() {}, replaceChildren() {}, setAttribute() {}, setCustomValidity() {},
+// Exercise the real editor handlers without a browser or filesystem downloads.
+function openEditor() {
+  const board = structuredClone(fixture);
+  const prompts = [], files = [], downloads = [];
+  let unload;
+  const control = tag => ({
+    value:'', append() {}, replaceChildren() {}, setAttribute() {}, focus() {},
+    setCustomValidity(message) { this.validationMessage = message; },
+    checkValidity() { return !this.validationMessage; },
+    reportValidity() { return this.checkValidity(); },
+    click() { if (tag === 'a') downloads.push(this.download); },
     classList:{toggle() {}},
   });
   const controls = Object.fromEntries([...editor.matchAll(/\bid="([^"]+)"/g)].map(([,id]) => [id,control()]));
   const fields = Object.fromEntries([...editor.matchAll(/\bname="([^"]+)"/g)].map(([,name]) => [name,control()]));
   const form = controls.editor;
-  Object.assign(form, {elements:fields, reset() {}, reportValidity:() => true});
-  let reveals = 0;
-  controls['notice-actions'].scrollIntoView = () => reveals++;
-  const local = controls['notice-status'];
+  Object.assign(form, {
+    elements:fields,
+    reset() { for (const field of Object.values(fields)) field.value = ''; },
+    reportValidity() { return Object.values(fields).every(field => field.checkValidity()); },
+  });
+  const state = {board, controls, fields, prompts, files, downloads, approve:true, reveals:0};
+  controls['notice-actions'].scrollIntoView = () => state.reveals++;
   const script = new Script(editor.match(/<script>([\s\S]+?)<\/script>/)[1]);
   script.runInNewContext({
-    window:{NOTICE_BOARD:structuredClone(fixture), addEventListener() {}},
+    window:{NOTICE_BOARD:board, addEventListener(name, fn) { if (name === 'beforeunload') unload = fn; }},
     document:{getElementById:id => controls[id], createElement:control},
-    NoticeData:store, confirm:() => true,
+    NoticeData:new Script(helper + '\nNoticeData').runInNewContext({crypto}),
+    confirm(message) { prompts.push(message); return state.approve; },
+    Blob, URL:{createObjectURL(file) { files.push(file); return 'blob:local'; }}, setTimeout() {},
   });
-  const submit = () => form.onsubmit({preventDefault() {}});
+  state.edit = (name, value) => {
+    fields[name].value = value;
+    form.oninput({target:fields[name]});
+  };
+  state.submit = () => form.onsubmit({preventDefault() {}});
+  state.dirty = () => {
+    let warned = false;
+    unload({preventDefault() { warned = true; }});
+    return warned;
+  };
+  return state;
+}
+
+test('save and delete confirmations stay beside the actions, including past expiry warnings', () => {
+  const editor = openEditor();
+  const { controls, edit, submit } = editor;
+  const local = controls['notice-status'];
   submit();
   assert.match(local.textContent, /saved in this tab/);
   assert.equal(controls.status.textContent, '');
-  fields.expires.value = '2000-01-01';
-  form.oninput({target:fields.expires});
+  edit('expires', '2000-01-01');
   assert.equal(local.textContent, '');
   submit();
   assert.match(local.textContent, /past expiry/);
   controls.remove.onclick();
   assert.match(local.textContent, /removed/);
-  assert.equal(reveals, 3);
+  assert.equal(editor.reveals, 3);
+});
+
+test('canceling a download keeps the unsaved edit private and leaves the original intact', async () => {
+  const app = openEditor();
+  app.edit('details', 'Unfinished notes');
+  app.approve = false;
+  app.controls.download.onclick();
+  assert.equal(app.prompts.length, 1);
+  assert.match(app.prompts[0], /include.*notices\.js/i);
+  assert.doesNotMatch(app.prompts[0], /Unfinished notes/);
+  assert.equal(app.files.length, 0);
+  assert.equal(app.downloads.length, 0);
+  assert.deepEqual(app.board, fixture);
+  assert.equal(app.fields.details.value, 'Unfinished notes');
+  assert.equal(app.dirty(), true);
+  app.approve = true;
+  app.edit('details', 'Final agenda');
+  app.controls.download.onclick();
+  assert.equal(app.prompts.length, 2);
+  assert.deepEqual(app.downloads, ['notices.js']);
+  const saved = store.parse(await app.files[0].text()).notices;
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].id, fixture.notices[0].id);
+  assert.equal(saved[0].details, 'Final agenda');
+  assert.equal(app.dirty(), false);
+  app.controls.download.onclick();
+  assert.equal(app.prompts.length, 2, 'already saved edits need no confirmation');
+});
+
+test('a canceled new notice stays editable and is added exactly once after confirmation', async () => {
+  const app = openEditor();
+  app.controls.new.onclick();
+  app.edit('title', 'Garden day');
+  app.edit('category', 'Events');
+  app.edit('date', '2032-03-01');
+  app.edit('summary', 'Bring a shovel.');
+  app.approve = false;
+  app.controls.download.onclick();
+  assert.deepEqual(app.board, fixture);
+  assert.equal(app.fields.title.value, 'Garden day');
+  assert.equal(app.files.length, 0);
+  assert.equal(app.downloads.length, 0);
+  app.approve = true;
+  app.controls.download.onclick();
+  app.controls.download.onclick();
+  assert.equal(app.prompts.length, 2);
+  assert.equal(app.files.length, 2);
+  assert.equal(await app.files[0].text(), await app.files[1].text());
+  const saved = store.parse(await app.files[0].text()).notices;
+  assert.equal(saved.length, 2);
+  assert.equal(saved[1].title, 'Garden day');
+});
+
+test('settings, form and file validation all run before confirmation or saving a draft', () => {
+  for (const problem of ['settings', 'form', 'file']) {
+    const app = openEditor();
+    app.edit('details', 'Unfinished notes');
+    if (problem === 'settings') app.controls.name.value = '  ';
+    if (problem === 'form') app.edit('summary', '  ');
+    if (problem === 'file') app.edit('time', '12:34:56');
+    app.controls.download.onclick();
+    assert.equal(app.prompts.length, 0);
+    assert.equal(app.files.length, 0);
+    assert.equal(app.downloads.length, 0);
+    assert.deepEqual(app.board, fixture);
+    assert.equal(app.fields.details.value, 'Unfinished notes');
+    assert.equal(app.dirty(), true);
+  }
 });
 
 test('a volunteer can reopen empty boards and export punctuation and multiline text intact', () => {

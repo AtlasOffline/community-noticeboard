@@ -216,27 +216,24 @@ function load(board) {
   select(notices.length ? 0 : -1);
 }
 
-function save({silent = false} = {}) {
+function readNotice() {
   for (const key of ['title','summary']) {
     fields[key].setCustomValidity(fields[key].value.trim() ? '' : 'Please enter text.');
   }
-  if (!form.reportValidity()) return false;
+  if (!form.reportValidity()) return;
   const item = { ...notices[current], pinned:fields.pinned.checked };
   for (const key of ['title','category','date','summary','details','time','location','expires']) {
     item[key] = fields[key].value.trim();
   }
   item.id = NoticeData.idForNotice(item, notices);
+  return item;
+}
+
+function save(item) {
   if (current < 0) current = notices.length;
   notices[current] = item;
   changed = true;
   select(current);
-  if (!silent) {
-    const expired = Boolean(item.expires && item.expires < NoticeData.dateKey(new Date()));
-    const message = expired ? 'Saved with a past expiry date. This notice will be hidden but still included in the download.'
-      : 'Notice saved in this tab. Download notices.js to keep your changes.';
-    status(message, {error:expired, notice:true});
-  }
-  return true;
 }
 
 byId('new').onclick = () => switchTo(-1);
@@ -258,7 +255,13 @@ form.oninput = event => {
 };
 form.onsubmit = event => {
   event.preventDefault();
-  save();
+  const item = readNotice();
+  if (!item) return;
+  save(item);
+  const expired = Boolean(item.expires && item.expires < NoticeData.dateKey(new Date()));
+  const message = expired ? 'Saved with a past expiry date. This notice will be hidden but still included in the download.'
+    : 'Notice saved in this tab. Download notices.js to keep your changes.';
+  status(message, {error:expired, notice:true});
 };
 byId('remove').onclick = () => {
   if (current < 0 || !confirm('Delete “' + notices[current].title + '” from this copy?')) return;
@@ -283,14 +286,23 @@ byId('download').onclick = () => {
       return;
     }
   }
-  if (draft && !save({silent:true})) return;
-  const board = { name, contact:byId('contact').value.trim(), notices };
+  // Validate a separate copy so an invalid or canceled draft stays in the form.
+  const board = { name, contact:byId('contact').value.trim(), notices:[...notices] };
+  const item = draft && readNotice();
+  if (draft && !item) return;
+  if (item) board.notices[current < 0 ? notices.length : current] = item;
+  if (!NoticeData.validBoard(board)) {
+    status('Check the board settings, dates and times before downloading.', {error:true});
+    return;
+  }
+  if (item && !confirm('Include your unsaved notice edits in notices.js?\n\nOK saves the edits and downloads the file. Anyone can read it once you upload it. Cancel keeps your draft open.')) return;
   const file = new Blob([NoticeData.serialize(board)], {type:'text/javascript;charset=utf-8'});
   const link = document.createElement('a');
   link.href = URL.createObjectURL(file);
   link.download = 'notices.js';
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  if (item) save(item);
   changed = false;
   const early = notices.filter(NoticeData.expiresEarly).length;
   const warning = early === 1 ? ' One notice expires before its start date.'

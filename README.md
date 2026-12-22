@@ -8,6 +8,10 @@ Static HTML, CSS and JavaScript · No build step, database or sign-in · [MIT](L
 
 ## Try the sample board
 
+[Browse the fictional town of Alderwick](https://atlasoffline.github.io/AtlasOffline/community-noticeboard/) · [Try the editor](https://atlasoffline.github.io/AtlasOffline/community-noticeboard/editor.html)
+
+Change the title of a notice and choose **Preview board** to see it in context. Your edits stay in this tab. The public sample stays the same. To set up your own board, use the files in this repository.
+
 1. On GitHub, choose **Code → Download ZIP**, then extract the whole folder. Open [`dist/index.html`](dist/index.html) on your computer in a modern browser with JavaScript enabled. The board and editor both work offline.
 2. Search for `6:30 PM` to find the council meeting in the fictional town of Alderwick. Open the meeting, select the bookmark, then close the notice and choose **Saved**. Bookmarks stay in that browser when local storage is available.
 3. Return to **Notice board** and choose **June 5, 2027** on the calendar to find the farmers’ market. On smaller screens, select **Browse by date** first.
@@ -18,7 +22,7 @@ Static HTML, CSS and JavaScript · No build step, database or sign-in · [MIT](L
 
 1. Open [`editor.html`](editor.html) next to the `dist` folder. Under **Board settings**, choose **Start a blank board** to clear the sample data in this tab. Enter your community name and public contact email.
 2. Fill out your first notice and choose **Save notice**. This saves changes **in the tab only**. Add more with **+ New notice**.
-3. Select **Download notices.js** before closing the tab. Back up your previous file, then replace `dist/notices.js` with the download. Keep the filename exactly `notices.js`.
+3. Select **Download notices.js** before closing the tab. If a notice has unsaved edits, choose **OK** to save and include them or **Cancel** to keep editing without saving or downloading. Back up your previous file, then replace `dist/notices.js` with the download. Keep the filename exactly `notices.js`.
 4. Refresh `dist/index.html` and check the result. To resume later, reopen the editor or use **Open notices.js** to load a saved copy.
 
 **Dates and times.** Set **Expires** to the last day a notice should appear. Leave it blank to keep the notice visible after the event. The editor warns you if a notice will disappear before its start date. Times appear as entered. The visitor’s local clock determines which events are upcoming and when notices expire.
@@ -39,5 +43,9 @@ The editor never uploads files. Once the board is online, open a notice and choo
 ## For contributors
 
 From the project root, run `node --test` with Node.js 24. The offline checks cover file validation, search, dates, stable links and editor exports. No packages are required.
+
+### Rebuild the public demo
+
+Run `node demo/build.mjs` to build the self-contained board and editor in `local/demo/`. The build accepts only the reviewed fictional dataset. Test both pages locally and review the output before deploying. The public profile’s `gh-pages` branch serves only the demo HTML under `community-noticeboard/` with a `.nojekyll` file at its root. The project history, tests and working files stay separate.
 
 [MIT license](LICENSE)
