@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#133e46">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>Alderwick · Fictional town demo</title><!--
+MIT License
+
+Copyright (c) 2026 Atlas Offline
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CjxjaXJjbGUgY3g9IjMyIiBjeT0iMzIiIHI9IjMxIiBmaWxsPSIjMTIzZjQ2Ii8+CjxjaXJjbGUgY3g9IjQyIiBjeT0iMjQiIHI9IjEwIiBmaWxsPSIjZmZjYjcxIi8+CjxwYXRoIGQ9Ik0yNCAyMWgxMmwzIDIxSDIxem0tMi0yIDgtOCA4IDh6bS0xIDFoMTh2M0gyMSIgZmlsbD0iI2ZmZmRmMSIvPgo8cGF0aCBkPSJNMjcgMzBoNmwtMS00aC00em0yIDEydi02aDN2NnoiIGZpbGw9IiMxMjNmNDYiLz4KPHBhdGggZD0iTTEwIDQzcTYtNCAxMSAwdDExIDAgMTEgMCAxMSAwTTE2IDQ5cTUtMyAxMSAwdDExIDAgMTAgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYThkZWQ1IiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjwvc3ZnPgo=">
+  <style>* { box-sizing:border-box }
+:root { --ink:#133e46; --green:#096558; --muted:#53676a; --line:#dae3df; --paper:#fafbf8; color:var(--ink); background:var(--paper); font:100%/1.55 "Segoe UI",system-ui,sans-serif }
+body,h1,h2,h3,p { margin:0 }
+body:has(dialog[open]) { overflow:hidden }
+button,input { font:inherit; color:inherit }
+button,a { -webkit-tap-highlight-color:transparent; touch-action:manipulation }
+a { text-decoration:none; color:inherit }
+button { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; border:0; background:none; cursor:pointer; padding:0 }
+svg { width:1.15rem; height:1.15rem; stroke:currentColor; fill:none; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8; flex-shrink:0 }
+button:hover,a:hover { color:var(--green) }
+:focus-visible { outline:3px solid #087c99; outline-offset:3px }
+[hidden] { display:none!important }
+.wrap { width:min(1184px,90%); margin:auto }
+.skip { position:fixed; top:-100px; left:1rem; padding:.75rem; background:white; z-index:9 }
+.skip:focus { top:1rem }
+header { background:white }
+.header,.brand,nav,.outline,.meta,.meta span,.labels,.pin,.actions,footer .wrap,.month,.status { display:flex; align-items:center }
+.header { min-height:80px; gap:3rem }
+.brand { gap:12px; margin-right:auto; font:700 1.85rem/1.1 Georgia,serif; letter-spacing:-.04em; overflow-wrap:anywhere; min-width:0 }
+.brand img,nav,#contact { flex-shrink:0 }
+nav { gap:2.25rem; align-self:stretch }
+nav button { position:relative; height:100%; font-size:.975rem; font-weight:600 }
+nav button[aria-pressed=true] { color:var(--green) }
+nav button[aria-pressed=true]::after { content:""; position:absolute; bottom:0; width:100%; height:3px; background:var(--green) }
+#saved-count { font-size:.8125rem; background:#e4f4ee; padding:0 .45rem; border-radius:1rem }
+.outline { width:max-content; max-width:100%; gap:.55rem; padding:.55rem 1.05rem; border-radius:9px; font-weight:600; font-size:.95rem; border:1px solid #bbcfca; background:white; overflow-wrap:anywhere }
+.outline:hover { background:#f1f8f5; border-color:var(--green) }
+.hero { background:#e7f3f1 url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5MDAgMzAwIiBmaWxsPSJub25lIj4KICA8ZGVmcz4KICAgIDxwYXR0ZXJuIGlkPSJzYWx0IiB3aWR0aD0iMTEiIGhlaWdodD0iNyIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxwYXRoIHN0cm9rZT0iI2ZmZjZkZSIgc3Ryb2tlLW9wYWNpdHk9Ii4zMiIgZD0iTTEgMWgybTMgM2gxbTIgMmgyIi8+CiAgICA8L3BhdHRlcm4+CiAgICA8cGF0dGVybiBpZD0iaGF0Y2giIHdpZHRoPSI1IiBoZWlnaHQ9IjciIHBhdHRlcm5Vbml0cz0idXNlclNwYWNlT25Vc2UiIHBhdHRlcm5UcmFuc2Zvcm09InJvdGF0ZSgyOCkiPgogICAgICA8cGF0aCBzdHJva2U9IiMxMzNlNDYiIHN0cm9rZS1vcGFjaXR5PSIuMjUiIGQ9Ik0wIDB2NyIvPgogICAgPC9wYXR0ZXJuPgogICAgPGcgaWQ9Imd1bGwiIHN0cm9rZT0iIzEzM2U0NiIgc3Ryb2tlLXdpZHRoPSIyLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgICAgIDxwYXRoIGQ9Ik0tMTQtNFEtNS01IDAgMiA0LTcgMTUtOCIvPgogICAgPC9nPgogICAgPGcgaWQ9ImZpciI+CiAgICAgIDxwYXRoIGZpbGw9ImN1cnJlbnRDb2xvciIgZD0iTS0xIDB2LTEwbC0xMyAyIDktMTMtNyAyIDktMTQtNiAyIDctMTMtNCAxIDYtMTggNiAxOC00LTEgNyAxNC02LTMgOSAxNS03LTMgMTAgMTMtMTMtMlYwWiIvPgogICAgICA8cGF0aCBmaWxsPSIjODVhZTc5IiBvcGFjaXR5PSIuNTQiIGQ9Im0wLTU2LTUgMTIgNC0yLTYgMTIgNS0yLTggMTQgOC01LTkgMTYgMTEtNi0zLTEgMy0xMC0yIDEgMy0xMS0yIDFaIi8+CiAgICA8L2c+CiAgICA8ZyBpZD0icGFuZSI+CiAgICAgIDxwYXRoIGZpbGw9IiMxNDQ5NTQiIGQ9Ik0wIDBoNnY5SDB6Ii8+CiAgICAgIDxwYXRoIHN0cm9rZT0iI2ZmZWZjYyIgc3Ryb2tlLXdpZHRoPSIuOCIgZD0iTTMgMHY5TTAgNGg2TS0xIDloOCIvPgogICAgPC9nPgogICAgPGcgaWQ9ImNvdHRhZ2UiPgogICAgICA8cGF0aCBmaWxsPSIjOTU0ODM0IiBkPSJNMzQtNDNoNXYxNGgtNXoiLz4KICAgICAgPHBhdGggZmlsbD0iI2ZmZjVkOSIgZD0iTTMzLTQ0aDd2M2gtN3pNNCAwdi0yM2wxNC0xNCAxNiAxNVYwWiIvPgogICAgICA8cGF0aCBmaWxsPSIjYWVjZGJkIiBkPSJNMzMtMjNoMzFWMEgzM3oiLz4KICAgICAgPHBhdGggZmlsbD0iI2RlNjM0MiIgZD0iTTAtMjFsMTctMTloMzZsMTUgMTlIMzFMMTctMzUgNC0yMVoiLz4KICAgICAgPHBhdGggZmlsbD0iI2E4NDIzMSIgZD0iTTE3LTQwaDM2bDMgNEgyMWwxMSAxMmgzNGwyIDNIMzFMMTctMzUgNC0yMUgwWiIvPgogICAgICA8cGF0aCBzdHJva2U9IiNmYzlhNjciIHN0cm9rZS13aWR0aD0iMS4zIiBkPSJNMjUtMzRoMTFtLTYgNGgxOW0tOC0zaDhtMyA2aDciLz4KICAgICAgPHBhdGggZmlsbD0iIzEzM2U0NiIgZD0iTTE0IDB2LTE0aDhWMFptMi0yN2g0djVoLTR6Ii8+CiAgICAgIDx1c2UgaHJlZj0iI3BhbmUiIHg9IjM5IiB5PSItMTYiLz48dXNlIGhyZWY9IiNwYW5lIiB4PSI1MyIgeT0iLTE2Ii8+CiAgICAgIDxwYXRoIHN0cm9rZT0iIzEzM2U0NiIgc3Ryb2tlLXdpZHRoPSIyIiBkPSJNNC0xaDYwIi8+CiAgICA8L2c+CiAgICA8ZyBpZD0ic2xvb3AiPgogICAgICA8cGF0aCBzdHJva2U9IiMxNjNmNDciIHN0cm9rZS13aWR0aD0iMS44IiBkPSJNMCAwdi04NSIvPgogICAgICA8cGF0aCBmaWxsPSIjZDQ1NjM3IiBkPSJNMC04NGwtMTcgNCAxNyAzeiIvPgogICAgICA8cGF0aCBmaWxsPSIjZmZmOWU4IiBkPSJNLTQtNzNRLTI0LTM2LTMyLTEwbDI4LTRaTTQtNjlsMzcgNTdINFoiLz4KICAgICAgPHBhdGggZmlsbD0iI2JhZDdjZSIgZD0iTS00LTczUS0xNy0zNC0yMC0xNWwxNiAxLTI4IDRxOS0zMCAyOC02M000LTY5cTUgNDMgMjAgNTRMNC0xMloiLz4KICAgICAgPHBhdGggc3Ryb2tlPSIjZDVhNDVmIiBkPSJNLTIyLTM1bDE4LTVtOC02IDE5IDZNNC0yOGwzMCA2Ii8+CiAgICAgIDxwYXRoIGZpbGw9IiNmZmY2ZGEiIGQ9Ik0tMTQgMXYtOWgyNWw1IDlaIi8+CiAgICAgIDxwYXRoIGZpbGw9IiMxMzNlNDYiIGQ9Ik0tMzctNHE0NSA0IDgxLTJMMzIgNmgtNjBaTS0xMC02aDV2M2gtNXptOCAwaDV2M2gtNXptOCAwaDV2M0g2eiIvPgogICAgICA8cGF0aCBmaWxsPSIjZGM1OTNkIiBkPSJNLTM0LTFxMzUgNCA3NS0ybC02IDZoLTY1WiIvPgogICAgICA8cGF0aCBzdHJva2U9IiNmZmY4ZGMiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGQ9Ik0tNTAgNmg2NG04IDBoMjEiLz4KICAgICAgPHBhdGggZmlsbD0iIzFmN2U4MSIgZD0iTS0yOSA5aDYzbC01MyAzWk04IDE2aDI1bC0xNiAyWiIvPgogICAgICA8cGF0aCBzdHJva2U9IiNkNmVmZGUiIHN0cm9rZS13aWR0aD0iMiIgZD0iTS0xNiAxNkg0bS0xMCA2SDhtLTI2IDdIMyIvPgogICAgPC9nPgogIDwvZGVmcz4KICA8cGF0aCBmaWxsPSIjZTdmM2YxIiBkPSJNMCAwaDkwMHYzMDBIMHoiLz4KCiAgPCEtLSBTdW4sIGNsb3VkIGJhbmtzIGFuZCBndWxscyAtLT4KICA8Y2lyY2xlIGN4PSI1MTkiIGN5PSI5MiIgcj0iNTciIGZpbGw9IiNmOGJjNTIiLz4KICA8cGF0aCBmaWxsPSIjZjZhNDQ4IiBkPSJNNDY0IDEwN2gxMTBsLTIgNkg0NjZabTQgMTFoMTAycS0xNyAzMS01MSAzMXQtNTEtMzEiLz4KICA8Y2lyY2xlIGN4PSI1MTkiIGN5PSI5MiIgcj0iNTYiIGZpbGw9InVybCgjc2FsdCkiLz4KICA8cGF0aCBmaWxsPSIjZmZmYmVjIiBkPSJNMjAwIDEyMHEyOS01IDUzLTUgOC0xOSA0MC0xNCA3LTE4IDI1LTE4IDE0LTI0IDQzLTE5IDI4IDMgMzEgMzAgMjUtMTAgMzcgMTIgMjItNiAzMiA2bDU1IDdIMzg3bC0yOSAzWk02ODMgODRxMjAtNyAzOS03IDMtMTQgMjYtMTIgOC0yMSAzMC0xOCAxNi0xNyAzMi0xMSAxMSAzIDE0IDEyIDI2LTkgNDMgMTggMTgtNiAzMyA0djE1SDc5MmwtMTYgM1pNMTI0IDE0OGw0OS02cTE4LTE5IDM2LTMgMjUtNCAzMCAzbDMxIDVaIi8+CiAgPHBhdGggc3Ryb2tlPSIjZmZmYmVjIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZD0iTTQyMiAxMjZoNDNtMTQgMGgxMW0tMzE1LTFoNjJtNTAxLTM1aDIwbTgxLTU5aDMyIi8+CiAgPHVzZSBocmVmPSIjZ3VsbCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzYwIDU0KSByb3RhdGUoLTkpIHNjYWxlKDEuMSkiLz4KICA8dXNlIGhyZWY9IiNndWxsIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzOTEgNzQpIHJvdGF0ZSgxNCkgc2NhbGUoLjczKSIvPgogIDx1c2UgaHJlZj0iI2d1bGwiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDMxMiA4Mikgcm90YXRlKDQpIHNjYWxlKC41MykiLz4KICA8dXNlIGhyZWY9IiNndWxsIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3MjIgMzIpIHJvdGF0ZSgtNCkgc2NhbGUoLjc4KSIvPgogIDx1c2UgaHJlZj0iI2d1bGwiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDc1NiA0MSkgcm90YXRlKDE2KSBzY2FsZSguNDgpIi8+CgogIDwhLS0gUmVjZWRpbmcgcmlkZ2VzIC0tPgogIDxwYXRoIGZpbGw9IiNhY2NmYzciIGQ9Im0xMDEgMTkxIDY0LTE1IDI2IDEgMzUtMTMgMTYgMSA0OS0xNyAyMyA1IDQwLTcgMjEtOSAyNSAyIDI5LTEwIDIwIDEgMjctMTEgMjMgOCAyMy0zIDIwLTEwIDI3IDcgMzEtMyAzNiAxMiA4MC0yOCA0MCAyIDMxLTggMTIgMyAzNy0xMiAzNCA0IDMwLTZ2MTE2SDEwMVoiLz4KICA8cGF0aCBmaWxsPSIjNzZhZGE3IiBkPSJtMTY4IDE5NCA0Ny0xMyA1Ny0yIDY4LTIwIDI5IDUgMjItNyA2MS05IDM4LTEwIDE2IDMgNTItMTEgMjUgMTMgNjMgNyAxMDYtMjMgNDAgNSAzNC0xOSA3NC0xM3YxMDVIMTY4WiIvPgogIDxwYXRoIGZpbGw9IiM0NzhiODkiIGQ9Im0xNjcgMTk0IDUyLTQgMzktMTEgMzcgNiA1MS03IDM4IDUgMjQtMTMgNDEtNCAzMC0xMiAzNiA0IDMwLTkgNTUgMTV2MzZaIi8+CiAgPHBhdGggZmlsbD0iI2Q3ZWJlMCIgZD0iTTMzOSAxODFoNjlsLTE0IDNoLTQwem0zMC0xNGg0OWwtMjMgMnpNMTQ1IDE4NWg3OWwtMjcgMloiLz4KCiAgPCEtLSBPcGVuIHdhdGVyIGFuZCBiYW5kcyBvZiBsaWdodCAtLT4KICA8cGF0aCBmaWxsPSIjYThkY2Q1IiBkPSJtNTggMTk2IDcyLTQgMTQwIDEgMTQyLTVoNDg4djExMkgyMDRsLTg4LTQgMzktMy04MS01IDU2LTYgNzQtMS0xMDMtNCA2MS01LTY1LTUgNzgtMy0yNS01LTc2LTIgNDAtNSAxMTAtMi03OC01LTQyLTggNTQtNC0xMDYtNCAxMDMtNC01Ni01IDU1LTUgNjUtMS05MS02IDIxLTVaIi8+CiAgPHBhdGggZmlsbD0iIzY4YmJiOCIgZD0ibTIyMSAyMTQgMjI5LTExIDE1NC02IDEyIDEwM0gzNTBsLTEzNC01IDM0LTMtNTUtNSAxMjEtNC02Ni02LTY2LTIgMjQtNCA0Ny0yLTEzNC01IDgwLTMgNTgtNiA1Ni00LTg5LTItNzItNiA2NS0yIDg2LTggNDUtNy05Mi0yIDI2LTRaIi8+CiAgPHBhdGggZmlsbD0iIzM3OWE5ZiIgZD0ibTQ4OCAyMzEgMTAzLTQgNDQgNjYtMTkyIDctOTUtNiA3MS0zLTM2LTQgNjQtNy03Ny00IDQyLTQtNDEtNCA3OS0zIDEyLTQtNjItNSA5OS05LTM4LTcgNDEtNFoiLz4KICA8cGF0aCBmaWxsPSIjZmZlNmEwIiBkPSJtNDk0IDE5MCA1MyAxLTMyIDMgMTcgM2gtNDZsMjMtMi0yMC0yWm0tMTUgMTFoNjRsLTMwIDMtMjItMVptLTE3IDZoNzVsLTMzIDNabTI0IDcgNjEtMi0yMCA2aC0zOFptLTI2IDloNTNsLTE3IDNabS0zMSA5IDU5LTEtMjYgNFoiLz4KICA8cGF0aCBzdHJva2U9IiNlYWY2ZTYiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGQ9Ik0xNDcgMjAxaDU0bTE1IDBoMzVtLTUxIDloNDJtOSAwaDEybS01IDloMzhtNTQtMjFoNDBtLTQ5IDE4aDM4bS03IDZoMjJtMTIgMTNoMzNtLTg4IDEwaDUxbS0xODctMTNoMzdtLTQgMjNoMzltLTEwOSAxM2g0NG0yOCAxaDE3bTQwIDExaDMybS04MCAxMGgzNW04NC0yNGgyOW00Mi0yaDM0bS00MiAxOGgyNG00NiA0aDMybS03LTE5aDc0bS0yNC0xOGgzNyIvPgogIDx1c2UgaHJlZj0iI3Nsb29wIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyMDQgMjIxKSBzY2FsZSguMzkpIi8+CiAgPHVzZSBocmVmPSIjc2xvb3AiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQwOCAyMTMpIHNjYWxlKC41NCkiLz4KICA8dXNlIGhyZWY9IiNzbG9vcCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzEzIDI1MCkgc2NhbGUoMS4wOCkiLz4KCiAgPCEtLSBWaWxsYWdlIGFuZCB0aGUgaGlnaCBzaG9yZSAtLT4KICA8cGF0aCBmaWxsPSIjNDA3YzY5IiBkPSJtNTA2IDIwNiA1NS00MCA4MC0xNyA3MyA2IDQ4LTE0IDY5LTggNjktMjV2MTI3WiIvPgogIDxnIGNvbG9yPSIjMmM2NDU4Ij4KICAgIDx1c2UgaHJlZj0iI2ZpciIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTcxIDE3Nykgc2NhbGUoLjcyKSIvPgogICAgPHVzZSBocmVmPSIjZmlyIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1ODkgMTc5KSBzY2FsZSgxLjA1KSIvPgogICAgPHVzZSBocmVmPSIjZmlyIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2MDcgMTc2KSBzY2FsZSguNzUpIi8+CiAgICA8dXNlIGhyZWY9IiNmaXIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDY4MiAxNjcpIHNjYWxlKC44KSIvPgogICAgPHVzZSBocmVmPSIjZmlyIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3MDIgMTcxKSBzY2FsZSgxLjIyKSIvPgogICAgPHVzZSBocmVmPSIjZmlyIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3MjIgMTY0KSBzY2FsZSguOTMpIi8+CiAgICA8dXNlIGhyZWY9IiNmaXIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDc4OCAxNTcpIHNjYWxlKDEuMTIpIi8+CiAgICA8dXNlIGhyZWY9IiNmaXIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDgwOSAxNTYpIHNjYWxlKDEuNDQpIi8+CiAgICA8dXNlIGhyZWY9IiNmaXIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDgyNyAxNTEpIHNjYWxlKC45OSkiLz4KICAgIDx1c2UgaHJlZj0iI2ZpciIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODYzIDE0Nikgc2NhbGUoMS4yOCkiLz4KICAgIDx1c2UgaHJlZj0iI2ZpciIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODgzIDE0MSkgc2NhbGUoMS41MykiLz4KICA8L2c+CiAgPHVzZSBocmVmPSIjY290dGFnZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzIwIDE2NCkgc2NhbGUoLjg3KSIvPgogIDx1c2UgaHJlZj0iI2NvdHRhZ2UiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDg2OCAxNTUpIHNjYWxlKC0uODEgLjgxKSIvPgogIDxwYXRoIGZpbGw9IiM3N2E0NWYiIGQ9Ik01MDEgMjA5cTU5LTQ3IDEzMS00NWw5My01IDQ5IDQgNDQtMTUgNTAgMyAzMi0xN3Y5MVoiLz4KICA8dXNlIGhyZWY9IiNjb3R0YWdlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3NzMgMTgxKSBzY2FsZSgxLjA3KSIvPgogIDx1c2UgaHJlZj0iI2NvdHRhZ2UiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDY2OCAxODIpIHNjYWxlKC45MikiLz4KICA8cGF0aCBmaWxsPSIjMjg2NzUzIiBkPSJNNTIyIDIwMnExNC0yMCAyNi0xMiAxNS0xOSAyMy02IDE0LTkgMjYgMmwxMTUtOHExMy0xNSAyNS0yIDEyLTE5IDI2IDIgMTItNyAyMyAxIDI0LTEzIDM5LTRsNzUtMjJ2NzNaIi8+CiAgPHBhdGggZmlsbD0iIzhmYWE1NCIgZD0iTTQ3OSAyMjVxNzgtNTIgMTUwLTQ4IDUxLTIgOTIgNyAzNiA3IDEwNi04bDczIDN2NDZaIi8+CiAgPHBhdGggZmlsbD0iI2QwYzQ3OCIgZD0ibTUxOSAyMDcgMzMtMTcgNTEtMTEgNTItMiAyOCA2LTQ4IDEtNjAgNVoiLz4KCiAgPCEtLSBMYW50ZXJuLCB3YWxrIGFuZCB0b3dlciAtLT4KICA8Zz4KICAgIDxwYXRoIGZpbGw9IiMxNzQ2NTEiIGQ9Ik02MDEgMTgzdi05aDYwdjl6bTYtMTAgMTEtOTZoMjZsMTEgOTZaIi8+CiAgICA8cGF0aCBmaWxsPSIjZmZmNWQ5IiBkPSJtNjA4IDE3MyAxMS05NmgxN2wxIDk2WiIvPgogICAgPHBhdGggZmlsbD0iI2E5Y2RjMCIgZD0ibTYzNCA3NyA4IDEgMTIgOTVoLTE4WiIvPgogICAgPHBhdGggZmlsbD0idXJsKCNoYXRjaCkiIGQ9Im02MzkgNzcgNSAyIDExIDk0aC0xMFoiLz4KICAgIDxwYXRoIGZpbGw9IiNlNDY0NDEiIGQ9Im02MTcgOTEgMjggMSAzIDI0aC0zNFoiLz4KICAgIDxwYXRoIGZpbGw9IiNhNDM5MmIiIGQ9Im02MzQgOTEgMTEgMSAzIDI0aC0xM1oiLz4KICAgIDxwYXRoIGZpbGw9IiMxMzNlNDYiIGQ9Ik02MjMgMTc0di0xNHE1LTggMTAgMHYxNFptMi0zNnYtOWg1djl6bTEtMzB2LTloNHY5WiIvPgogICAgPHBhdGggZmlsbD0iIzE5NDA0YSIgZD0ibTYxMSA3MiA0MCAxLTcgMTBoLTI2Wm02LTRWNDVoMjh2MjNaIi8+CiAgICA8cGF0aCBmaWxsPSIjZmZkYTc1IiBkPSJNNjIwIDQ4aDIydjE3aC0yMloiLz4KICAgIDxwYXRoIGZpbGw9IiNmZmY4ZDkiIGQ9Ik02MjAgNDhoMTFsLTExIDEzem0xMCAxNyAxMi0xN3Y4bC03IDlaIi8+CiAgICA8cGF0aCBzdHJva2U9IiMxMzNlNDYiIHN0cm9rZS13aWR0aD0iMi4yIiBkPSJNNjI2IDQ3djIxbTEwLTIxdjIxbS0yNyA0VjYxaDQ0djExbS0zOS0xMHY5bTM0LTl2OW0tMTctNDFWMTciLz4KICAgIDxwYXRoIGZpbGw9IiMxMzNlNDYiIGQ9Ik02MDcgNjloNDh2NWgtNDh6bTctMjYgMTctMTYgMTcgMTZ2M2gtMzRaIi8+CiAgICA8cGF0aCBmaWxsPSIjZGY1NjM2IiBkPSJNNjEyIDQzcTItMTAgMTktMTcgMTYgNyAxOSAxN1oiLz4KICAgIDxwYXRoIGZpbGw9IiM5NjNhMzAiIGQ9Ik02MzEgMjZxMTQgNCAxOSAxN2gtMTJaIi8+CiAgICA8Y2lyY2xlIGN4PSI2MzEiIGN5PSIyMyIgcj0iMyIgZmlsbD0iIzEzM2U0NiIvPgogICAgPHBhdGggc3Ryb2tlPSIjZmZmM2QyIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik02MTMgNzBoMTBtLTctMjloOG0tMTggMTM1aDIwIi8+CiAgPC9nPgogIDxwYXRoIGZpbGw9IiNmMmRiOTgiIGQ9Ik02MzEgMTgycTE0IDYgNDkgOCA0OSAzIDg5IDE4bDQzIDJxLTY1LTE5LTEyNy0yMi0zNS0zLTM5LTZaIi8+CiAgPHBhdGggZmlsbD0iIzJjNzk2MCIgZD0iTTQ3NyAyMjRxNDctMjMgOTEtMjJsMzktNyA3MyA2IDYyIDJxMTAwIDYgMTU4LTM0djg4WiIvPgogIDxwYXRoIGZpbGw9IiMxMzNlNDYiIGQ9Im00NDMgMjM3IDI4LTE2IDMyLTEgMzQtMTMgMTggMSAzMC0xMCAzNS0xIDIzIDkgNTAtMyA1MyA3IDY0LTEyIDkwLTMzdjEzNUg2NTlsLTE2LTE3LTQxLTEyLTE2LTE1LTUyLTEtMTktMTQtMzEtNloiLz4KICA8cGF0aCBmaWxsPSIjNDQ3NzczIiBkPSJtNDU0IDIzMSAxOS05aDI5bC0xMiA3Wm00NiAxIDM5LTIzIDIxIDIgMTQtNC0zMSAyN1ptNTQgMTQgMzYtNDAgMjEtNSAyNyA5LTIyIDctMTIgMjItMjMgMTJabTc4LTIgMjItMzIgMjUtNCA0MyAxMC01MSAxMS0xNSAyN1ptLTggMTQgMjkgNiAyMCAyMi00Mi0xNi0yMy0xOFoiLz4KICA8cGF0aCBmaWxsPSIjYjNiYzkwIiBkPSJtNDk4IDIyOCAzMC0xOSAyMS01IDEzIDMtMjIgNFptNTUtNyAzMi0yMyAzMy0yLTI4IDZabTQ0IDYgMTctMjcgMjAgOC0xNiAxWm00MSAzIDE5LTI0IDIzLTItMjIgOFptLTEwNyAxMyAxNi0xMSAzMCA0LTIxIDFabTQ1IDQgMjMtMjAtOSAxNVoiLz4KICA8cGF0aCBmaWxsPSJ1cmwoI3NhbHQpIiBkPSJtNTI4IDIxOCA3NS0yMCA5MyAyMy00NyA0Mi03MS0xOC0zMSAzWiIvPgogIDxwYXRoIGZpbGw9IiNmOGVmZDMiIGQ9Im00MzIgMjM2IDI2LTQgNjEgMiA4IDUtMzEtMy0zOSAzem02MyA5IDM5IDEgMjMgOSAzNS0yLTExIDVoLTM0bC0xOS05Wm03MCAyMCAzNC01IDE0IDEyLTE4LTVaIi8+CgogIDwhLS0gRm9yZWdyb3VuZCBwaW5lcywgZ3Jhc3NlcyBhbmQgaW5reSByb2NrcyAtLT4KICA8ZyBjb2xvcj0iIzEzM2U0NiI+CiAgICA8dXNlIGhyZWY9IiNmaXIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDc3OSAyMjYpIHNjYWxlKDEuMikiLz4KICAgIDx1c2UgaHJlZj0iI2ZpciIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQ5IDIxNikgc2NhbGUoMS44MikiLz4KICAgIDx1c2UgaHJlZj0iI2ZpciIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODgyIDIyNCkgc2NhbGUoMi40NSkiLz4KICAgIDx1c2UgaHJlZj0iI2ZpciIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODE0IDIyNCkgc2NhbGUoMS41MykiLz4KICA8L2c+CiAgPHBhdGggZmlsbD0iIzM5N2Y2MiIgZD0iTTY1NCAzMDBxMjYtNDAgNzMtNTYgNy0yMCAyOC0xNiAxMy0yMCAyOS0xNmwzMy0ycTIwLTI4IDQwLTE4bDQzLTI0djEzMloiLz4KICA8cGF0aCBmaWxsPSIjNzdhMzViIiBkPSJNNjU2IDMwMHEyMC0zNyA4NC02MSAxOC05IDQ5LTEwbC0zNyAyMC0zNSA1LTQ3IDQ2Wm05OS0yNXEyMS0zNiA2NS00NWwtMTggMTMgNDItOS00NSAyNFoiLz4KICA8cGF0aCBmaWxsPSIjMTMzZTQ2IiBkPSJtNjMzIDMwMCA0My0yMSAyNy01IDEzLTE2IDM0LTcgMzIgMTQgMzYtNiAxMy0xNyAyNi0xMCA0MyAxdjY3WiIvPgogIDxwYXRoIGZpbGw9IiM0Nzc2NzMiIGQ9Im02NTcgMzAwIDI0LTE3IDI1LTctMTkgMjRabTU3LTEwIDctMjkgMjYtNiAxMCA0LTE3IDZabTczLTE1IDU3LTIyIDU2LTh2MzVsLTUwLTEwWiIvPgogIDxwYXRoIGZpbGw9IiMxMzNlNDYiIGQ9Im04MzggMjcwLTgtNjUgMjAgMzQgNi01MiAxNCA0NSAzMC0yOXY2NFoiLz4KICA8cGF0aCBzdHJva2U9IiNkNWQ1NzgiIHN0cm9rZS13aWR0aD0iMiIgZD0ibTczNCAyNDEtMi0xNG02IDExIDMtMTdtMiAxNiA5LTExbTQ0IDEgMy0xOG0zIDE1IDctOW0tNDYgMTggOC0xMW0tMTEgMTMtMi0xMW03OS0xOCAyLTE3bTQ1LTMgMS0xNCIvPgogIDxwYXRoIGZpbGw9IiNmZmNiNTUiIGQ9Ik03MjcgMjI1aDd2NGgtN3ptMTEtN2g1djVoLTV6bTEyIDZoNnY0aC02em00Ni0xNmg3djVoLTd6bTExIDVoNnY0aC02em0tMzkgN2g2djRoLTZ6bS0xMiAxaDV2NGgtNXptODEtMzRoNnY0aC02em00NS0xNmg2djRoLTZaIi8+CiAgPHBhdGggZmlsbD0iIzEzM2U0NiIgZD0ibTQ0MiAyNzggMjMtMTEgMTktMSAxNSAxMCAxOSA0aC02MFptLTctMjUgMTgtNSAxMSA2Wm05NiAzNiAxOS0xMiAxNyAyIDE0IDEwWiIvPgogIDxwYXRoIGZpbGw9IiM5MmFiYTAiIGQ9Im00NTIgMjczIDE3LTggMTUgMS05IDRabTkwIDEwIDgtNyA5IDEtNCA0WiIvPgogIDxwYXRoIHN0cm9rZT0iI2U1ZjRkZCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZD0iTTQwMyAyNzloNTJtMjMgMmg0Mm0tOTUtMjVoNDdtMjkgMzRoNTltNyAxaDI3bS0yMi0xN2gxNW0tMTA1LTExaDIwbS0xMjIgMzJoMjMiLz4KPC9zdmc+Cg==") right bottom / auto min(100%,60vw / 3) no-repeat; border-block:1px solid #cfdfdb }
+.hero .wrap { padding:3.15rem 0 3.35rem }
+h1,h2,h3 { font-family:Georgia,"Times New Roman",serif; line-height:1.16; text-wrap:pretty }
+h1 { font-size:clamp(2.85rem,4.55vw,4.45rem); letter-spacing:-.048em; font-weight:500 }
+.hero p { margin:.5rem 0 1.55rem; color:#375d60; font-size:1.1rem; max-width:48%; overflow-wrap:anywhere }
+.search { display:flex; align-items:center; gap:.8rem; background:white; width:min(30rem,44%); padding:0 1rem; min-height:52px; color:var(--muted); border:1px solid #c7d9d6; border-radius:10px; box-shadow:0 3px 10px #28534d09,0 1px 2px #28534d08 }
+.search svg { width:1.35rem; height:1.35rem }
+.search input { padding:.6rem 0; border:0; outline:none; min-width:0; flex:1; background:transparent; color:var(--ink); font-size:1rem }
+.search:focus-within { outline:3px solid #087c99; outline-offset:2px }
+.search input::placeholder { color:#657a7c }
+kbd { background:#fafbf9; color:#687a7d; font: .9rem/1.5 system-ui; border:1px solid #dbe1e0; padding:0 .48rem; border-radius:5px }
+.search:has(input:not(:placeholder-shown)) kbd { display:none }
+.layout { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:2rem; align-items:start; padding-block:2.35rem 4rem }
+.filters { display:flex; gap:.5rem; margin:0 0 1.25rem; flex-wrap:wrap }
+.filters button { background:white; border:1px solid var(--line); border-radius:30px; font-weight:550; font-size:.94rem; min-height:40px; padding:.35rem 1.05rem; overflow-wrap:anywhere }
+.filters button:hover { border-color:var(--green) }
+.filters button[aria-pressed=true] { background:var(--green); color:white; border-color:var(--green) }
+#mobile-calendar { display:none }
+.status { justify-content:space-between; color:var(--muted); font-size:.95rem; margin-bottom:1rem; gap:.5rem }
+.status button { color:var(--green); text-decoration:underline; text-underline-offset:.2em; white-space:nowrap }
+#cards { display:grid; gap:1rem }
+article,aside,.empty { background:white; border-radius:15px; border:1px solid var(--line); box-shadow:0 2px 3px #18353004 }
+article { display:flex; align-items:flex-start; gap:1.25rem; position:relative; padding:1.45rem 1.55rem; transition:border-color .15s,box-shadow .15s }
+article:hover { border-color:#acccc6; box-shadow:0 4px 16px #193d4210 }
+.tile { display:grid; place-items:center; flex-shrink:0; width:56px; height:56px; border-radius:14px; color:var(--tone); background:var(--tint) }
+.tile svg { width:29px; height:29px; stroke-width:1.6 }
+.Meetings { --tone:#35649a; --tint:#e9f1fc }
+.Roads { --tone:#a34d20; --tint:#fff0df }
+.Services { --tone:#5f5698; --tint:#efedfc }
+.Community { --tone:#9c4866; --tint:#fbeaf1 }
+.Events { --tone:#197258; --tint:#e3f4ec }
+.body { flex:1; overflow-wrap:anywhere }
+.labels { gap:1rem; margin-bottom:.38rem; font-size:.875rem; font-weight:650; line-height:1.4 }
+.tag { color:var(--tone); font-weight:650 }
+.pin { gap:.32rem; color:#8d5612; font-weight:550; font-size:.8175rem }
+.pin svg { width:1rem; height:1rem; transform:rotate(-12deg) }
+article h2 { font-size:1.56rem; letter-spacing:-.022em }
+article h2 a::after { position:absolute; content:""; inset:0; border-radius:15px }
+article p { margin:.45rem 0 .9rem; color:#435b5f; white-space:pre-line }
+.meta { color:#53686b; font-size:.9rem; gap:.35rem 1.25rem; flex-wrap:wrap }
+.meta span { gap:.4rem }
+.meta svg,.pin svg { width:1.03rem; height:1.03rem }
+.save,#close,.month button { position:relative; width:40px; height:40px; color:#587276; border-radius:50%; flex-shrink:0 }
+.save svg { width:1.35rem; height:1.35rem }
+article .save { margin:-.48rem -.52rem 0 -.4rem }
+.save[aria-pressed=true] svg { fill:var(--green); stroke:var(--green) }
+.save:hover,#close:hover,.month button:hover { background:#eff6f3; color:var(--green) }
+.empty { text-align:center; padding:3rem 1rem }
+.empty svg { width:2rem; height:2rem; margin-bottom:.5rem }
+.empty p { color:var(--muted); margin-top:.5rem }
+aside { padding:1.1rem 1.35rem 1rem }
+.month { margin:0 -.35rem .75rem .25rem }
+.month h2 { margin-right:auto; font-size:1.42rem; letter-spacing:-.025em }
+.month button { width:35px; height:35px }
+#calendar { display:grid; grid-template-columns:repeat(7,1fr); text-align:center; font-size:.925rem; row-gap:.12rem }
+.weekday { font-size:.825rem; font-weight:600; color:var(--muted); padding:.2rem 0 .5rem }
+.date { display:grid; place-items:center; margin:auto; width:min(100%,2.25rem); aspect-ratio:1; border-radius:50%; position:relative; color:#627679 }
+button.date { font-weight:650; color:#075d50; background:#e1f4ed }
+button.date::after { content:""; position:absolute; bottom:3px; width:4px; height:4px; background:currentColor; border-radius:50% }
+button.date:hover,button.date[aria-pressed=true] { color:white; background:var(--green) }
+.upcoming { margin:1.1rem .25rem 0; padding:.95rem 0 0; border-top:1px solid var(--line) }
+.upcoming h3 { font-size:1.2rem; margin:.25rem 0 .5rem }
+#agenda a { display:flex; align-items:baseline; padding:.48rem 0; font-weight:550; font-size:.94rem; line-height:1.4; overflow-wrap:anywhere }
+.small-date { color:var(--green); font-size:.875rem; font-weight:650; flex:0 0 4rem }
+footer { border-top:1px solid var(--line); font-size:.9rem; color:var(--muted) }
+footer .wrap { padding-block:1.5rem; justify-content:space-between; gap:1rem; flex-wrap:wrap }
+dialog { width:min(92vw,36rem); color:var(--ink); background:white; padding:0; border:0; border-radius:18px; box-shadow:0 24px 55px #0d2d3650; overflow-wrap:anywhere }
+dialog::backdrop { background:#102f3899 }
+#dialog-body { padding:2.25rem }
+#dialog-body h2 { margin:.45rem 1rem 1rem 0; font-size:2rem; letter-spacing:-.03em }
+#dialog-body p { margin:1.25rem 0; white-space:pre-line }
+#dialog-body .more { color:var(--muted) }
+.actions { gap:.75rem; margin-top:1.5rem; flex-wrap:wrap }
+.actions .save { margin-left:auto }
+#close { position:absolute; top:.75rem; right:.75rem }
+#dialog-status:not(:empty) { padding:0 1.5rem 1rem; text-align:center; color:var(--green) }
+#print-notice { display:none }
+#toast:not(:empty) { position:fixed; bottom:1rem; left:50%; transform:translateX(-50%); background:var(--ink); color:white; padding:.55rem 1.2rem; border-radius:10px; pointer-events:none; width:max-content; max-width:95% }
+@media(max-width:1200px) {
+  .layout { gap:1.25rem; grid-template-columns:minmax(0,1fr) 300px }
+  .filters { gap:.4rem }
+  .filters button { font-size:.9rem; padding:.35rem .7rem }
+  aside { padding:1rem }
+  .hero .wrap { padding-block:2.6rem }
+}
+@media(max-width:960px) {
+  .layout { display:block; padding-top:1.4rem }
+  .hero .wrap { padding:2rem 0 2.5rem }
+  .hero { background-size:60% auto }
+  .hero p { max-width:55%; font-size:1rem }
+  .filters { margin-bottom:.85rem }
+  .filters button { flex:auto }
+  #mobile-calendar { display:flex; margin-bottom:.9rem; justify-content:center; width:100% }
+  #aside { max-width:460px; margin:0 auto 1rem }
+  .upcoming { display:none }
+  .header { gap:1.6rem }
+  nav { gap:1.4rem }
+}
+@media(max-width:720px) {
+  .brand { font-size:1.55rem; gap:.55rem }
+  .brand img { width:39px; height:39px }
+  .header { flex-wrap:wrap; gap:.6rem; padding-top:.7rem; min-height:auto }
+  nav { order:3; width:100%; gap:1.6rem }
+  nav button { height:44px; font-size:.94rem }
+  #contact { font-size:.875rem; padding:.4rem .7rem }
+  .hero { background-size:100% auto }
+  .hero .wrap { padding:1.6rem 0 32vw }
+  h1 { font-size:clamp(2.05rem,8.5vw,3rem) }
+  .hero p { margin:.4rem 0 1rem; max-width:100% }
+  .search { width:100%; min-height:46px }
+  kbd { display:none }
+  .layout { padding-top:1rem }
+  .filters { display:grid; grid-template-columns:repeat(3,1fr); gap:.38rem }
+  .filters button { font-size:.88rem; padding:.25rem .28rem; min-width:0 }
+  article { padding:1rem; gap:0; display:block }
+  article .save { position:absolute; right:1rem; top:1rem; margin:0 }
+  article h2 { font-size:1.4rem }
+  .tile { width:36px; height:36px; border-radius:10px; position:absolute }
+  .tile svg { width:21px; height:21px }
+  .labels { padding:0 2.4rem 0 3rem; min-height:36px; gap:.65rem; flex-wrap:wrap; margin:0 0 .75rem }
+  .meta { gap:.35rem .9rem }
+  #dialog-body { padding:1.5rem }
+  .actions { gap:.5rem }
+}
+@media print {
+  body,body:has(dialog[open]) { overflow:visible; color:#000; background:white }
+  header nav, #contact, .hero,.filters,.status,#mobile-calendar,aside,.save,footer,.actions,#close,#toast { display:none!important }
+  .layout { display:block; padding-top:1rem }
+  #cards { display:block }
+  article { break-inside:avoid; box-shadow:none; margin-bottom:1rem }
+  body:has(dialog[open]) > :not(#print-notice) { display:none!important }
+  body:has(dialog[open]) #print-notice { display:block; overflow-wrap:anywhere }
+  #print-notice h2,#print-notice p { margin:.75rem 0; white-space:pre-line }
+  #print-notice .tag { display:block }
+  dialog::backdrop { background:none }
+}
+</style><style>.sample-bar { background:#133e46; color:#fff; font:600 .88rem/1.4 system-ui,sans-serif }
+.sample-bar .wrap { min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:.65rem }
+.sample-bar a { color:#ffdb92; padding:.6rem 0 }
+.sample-bar a:hover,.intro a:hover { text-decoration:underline }
+.sample-bar a span { margin-left:.2rem }
+.intro a { font-weight:650; color:#086559; white-space:nowrap; text-decoration:none }
+#preview-window { border:none; border-radius:12px; width:min(1340px,95vw); height:94dvh; max-width:95vw; max-height:94dvh; padding:0; color:#133e46 }
+#preview-window[open] { display:flex; flex-direction:column }
+#preview-window::backdrop { background:#0b2327ae }
+#preview-window > div { padding:.65rem 1.2rem; font-size:.93rem; border-bottom:1px solid #d2dcd6 }
+#preview-window iframe { width:100%; flex:1; min-height:0; border:0 }
+body:has(#preview-window[open]) { overflow:hidden }
+@media (max-width:540px) {
+  .sample-bar { font-size:.78rem }
+  #preview-window > div { padding:.5rem; font-size:.8rem }
+  #preview-window strong { flex:1 }
+  #preview-window button { padding:.45rem .6rem }
+}
+@media print { .sample-bar { display:none } }
+</style>
+</head>
+<body>
+  <a class="skip" href="#notices">Skip to notices</a>
+  <div class="sample-bar"><div class="wrap"><span>Fictional town demo</span><a href="./editor.html">Try the editor <span aria-hidden="true">→</span></a></div></div>
+  <header><div class="wrap header">
+    <a class="brand" href="./index.html"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CjxjaXJjbGUgY3g9IjMyIiBjeT0iMzIiIHI9IjMxIiBmaWxsPSIjMTIzZjQ2Ii8+CjxjaXJjbGUgY3g9IjQyIiBjeT0iMjQiIHI9IjEwIiBmaWxsPSIjZmZjYjcxIi8+CjxwYXRoIGQ9Ik0yNCAyMWgxMmwzIDIxSDIxem0tMi0yIDgtOCA4IDh6bS0xIDFoMTh2M0gyMSIgZmlsbD0iI2ZmZmRmMSIvPgo8cGF0aCBkPSJNMjcgMzBoNmwtMS00aC00em0yIDEydi02aDN2NnoiIGZpbGw9IiMxMjNmNDYiLz4KPHBhdGggZD0iTTEwIDQzcTYtNCAxMSAwdDExIDAgMTEgMCAxMSAwTTE2IDQ5cTUtMyAxMSAwdDExIDAgMTAgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYThkZWQ1IiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjwvc3ZnPgo=" width="46" height="46" alt=""><span data-name>Community</span></a>
+    <nav aria-label="Notice views">
+      <button id="all" aria-pressed="true">Notice board</button>
+      <button id="saved" aria-pressed="false"><span data-icon="bookmark"></span>Saved<span id="saved-count" hidden></span></button>
+    </nav>
+    <button id="contact" class="outline"><span data-icon="mail"></span>Contact</button>
+  </div></header>
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <h1>Community notices</h1>
+        <p>Local updates, meetings, and events in <span data-name>our community</span>.</p>
+        <label class="search">
+          <span data-icon="search"></span>
+          <input type="search" id="search" placeholder="Search notices" aria-label="Search notices" autocomplete="off">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+      </div>
+    </section>
+    <div class="wrap layout">
+      <section id="notices" aria-label="Notices" tabindex="-1">
+        <div class="filters" role="group" aria-label="Filter by category"></div>
+        <button id="mobile-calendar" class="outline" aria-expanded="false" aria-controls="aside"><span data-icon="calendar"></span>Browse by date</button>
+        <div id="mobile-slot"></div>
+        <div class="status" hidden><span id="match" aria-live="polite"></span><button id="reset">Clear filters</button></div>
+        <div id="cards"><p>Notices are unavailable. Enable JavaScript or contact the board administrator to check the notices file.</p></div>
+      </section>
+      <div id="desktop-slot">
+        <aside id="aside" aria-label="Community calendar">
+          <div class="month">
+            <h2 id="month" aria-live="polite"></h2>
+            <button id="prev" aria-label="Previous month"><span data-icon="prev"></span></button>
+            <button id="next" aria-label="Next month"><span data-icon="next"></span></button>
+          </div>
+          <div id="calendar"></div>
+          <div class="upcoming"><h3>Coming up</h3><div id="agenda"></div></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+  <footer><div class="wrap"><span><span data-name></span> · Community notice board</span><button id="print"><span data-icon="print"></span>Print notices</button></div></footer>
+  <dialog aria-labelledby="dialog-title">
+    <button id="close" aria-label="Close"><span data-icon="close"></span></button>
+    <div id="dialog-body"></div>
+    <div id="dialog-status" role="status"></div>
+  </dialog>
+  <section id="print-notice" aria-hidden="true"></section>
+  <div id="toast" role="status"></div>
+<script>
+// A classic script so the editor and the board also work from file://.
+const NoticeData = (() => {
+  'use strict';
+  const categories = ['Meetings', 'Events', 'Services', 'Roads', 'Community'];
+  const fields = ['id', 'title', 'category', 'date', 'summary', 'details', 'time', 'location', 'pinned', 'expires'];
+  const text = value => typeof value === 'string' && value.trim().length > 0;
+  const allowed = (item, keys) => item && Object.keys(item).every(key => keys.includes(key));
+  const pad = n => String(n).padStart(2, '0');
+  function dateKey(d) {
+    return [String(d.getFullYear()).padStart(4, '0'), pad(d.getMonth() + 1), pad(d.getDate())].join('-');
+  }
+
+  function isDate(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false;
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value);
+  }
+
+  // Block unknown fields, including unpublished notes hidden from the editor.
+  function validBoard(board) {
+    if (!allowed(board, ['name', 'contact', 'notices']) || !text(board.name)
+        || !text(board.contact) || !/^[^\s@]+@[^\s@]+$/.test(board.contact)
+        || !Array.isArray(board.notices)) return false;
+    const ids = new Set();
+    return board.notices.every(item => {
+      if (!allowed(item, fields) || !text(item.id) || !/^[a-z0-9-]+$/.test(item.id) || ids.has(item.id)) return false;
+      ids.add(item.id);
+      return text(item.title) && text(item.summary) && categories.includes(item.category)
+        && isDate(item.date) && (!item.expires || isDate(item.expires))
+        && ['details','time','location','expires'].every(key => item[key] === undefined || typeof item[key] === 'string')
+        && (!item.time || /^([01]\d|2[0-3]):[0-5]\d$/.test(item.time))
+        && (item.pinned === undefined || typeof item.pinned === 'boolean');
+    });
+  }
+
+  function parse(source) {
+    const json = source.trim().replace(/^window\.NOTICE_BOARD\s*=\s*/, '').replace(/;\s*$/, '');
+    const board = JSON.parse(json);
+    if (!validBoard(board)) throw new Error('Invalid board or unexpected fields');
+    return board;
+  }
+
+  function serialize(board) {
+    if (!validBoard(board)) throw new Error('Invalid board or unexpected fields');
+    return 'window.NOTICE_BOARD = ' + JSON.stringify(board, null, 2).replaceAll('<', '\\u003c') + ';\n';
+  }
+
+  function idForNotice(item, notices) {
+    if (item.id) return item.id;
+    // Public links survive title edits. Keep draft text out of new IDs.
+    let id;
+    do {
+      const bytes = crypto.getRandomValues(new Uint8Array(8));
+      id = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    } while (notices.some(n => n.id === id));
+    return id;
+  }
+
+  function expiresEarly({date, expires}) {
+    return Boolean(date && expires && expires < date);
+  }
+
+  const date = iso => new Date(iso + 'T12:00:00');
+  const longDate = iso => date(iso).toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
+  const shortDate = iso => date(iso).toLocaleDateString('en-US', {month:'short', day:'numeric'});
+  const time = t => new Date('2000-01-01T' + t).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});
+  // Browser time labels can use a narrow no-break space before AM or PM.
+  const normalizeSearch = value => value.trim().toLowerCase().replace(/\s+/g, ' ');
+  function searchText(n) {
+    return normalizeSearch([n.title, n.summary, n.details, n.location, n.category,
+      n.date, n.time, longDate(n.date), n.time && time(n.time), shortDate(n.date)].join(' '));
+  }
+
+  function visible(notices, today) {
+    return notices.filter(n => !n.expires || n.expires >= today)
+      .sort((a,b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+  }
+
+  function upcoming(notices, now) {
+    const today = dateKey(now);
+    const time = pad(now.getHours()) + ':' + pad(now.getMinutes());
+    return notices.filter(n => ['Meetings','Events','Community'].includes(n.category)
+      && (n.date > today || (n.date === today && (!n.time || n.time >= time)))).slice(0,3);
+  }
+
+  function shareLink(address, id) {
+    const url = new URL(address);
+    url.username = '';
+    url.password = '';
+    url.search = '';
+    url.hash = 'notice-' + id;
+    return url.href;
+  }
+  return { categories, dateKey, validBoard, parse, serialize, idForNotice, expiresEarly, visible, upcoming, shareLink,
+    date, longDate, shortDate, time, normalizeSearch, searchText };
+})();
+
+</script><script>
+window.NOTICE_BOARD = {
+  "name": "Alderwick",
+  "contact": "clerk@example.org",
+  "notices": [
+    {
+      "id": "bridge-repairs",
+      "title": "Harbor Bridge closed for repairs",
+      "category": "Roads",
+      "date": "2027-06-02",
+      "time": "07:00",
+      "location": "Harbor Bridge",
+      "summary": "The bridge will close to vehicles June 2–4 while crews replace the timber decking.",
+      "details": "Use Mill Road and follow the posted signs. The footpath will stay open for people walking or rolling across the harbor.",
+      "pinned": true
+    },
+    {
+      "id": "council-june",
+      "title": "Town Council meeting",
+      "category": "Meetings",
+      "date": "2027-06-03",
+      "time": "18:30",
+      "location": "Town Hall",
+      "summary": "Join the council for a discussion of the new pier design and summer recreation budget.",
+      "details": "The public comment period opens after the first agenda item. Sign up with the clerk near the entrance. The step-free entrance is on the west side of the hall."
+    },
+    {
+      "id": "market-opens",
+      "title": "Opening day at the farmers’ market",
+      "category": "Events",
+      "date": "2027-06-05",
+      "time": "09:00",
+      "location": "Village Green",
+      "summary": "Pick up local produce, fresh bread, and flowers on the village green.",
+      "details": "Stalls will be open from 9 am until 1 pm. Bring a reusable bag. Bike racks are beside the library garden."
+    },
+    {
+      "id": "yard-waste",
+      "title": "Extra yard waste collection",
+      "category": "Services",
+      "date": "2027-06-07",
+      "time": "07:00",
+      "location": "All neighborhoods",
+      "summary": "Set paper bags of leaves and bundled branches at the curb before 7 am.",
+      "details": "Crews will make a single pass along each street. Please keep food scraps, soil, and plastic bags out of the collection."
+    },
+    {
+      "id": "book-swap",
+      "title": "Neighborhood book swap",
+      "category": "Community",
+      "date": "2027-06-11",
+      "time": "15:00",
+      "location": "Alderwick Library",
+      "summary": "Bring a book or find a new favorite at the library’s outdoor reading table.",
+      "details": "The library welcomes gently used books for all ages. No donation is required to take a book home. If it rains, look for the table inside the main entrance."
+    },
+    {
+      "id": "harbor-walk",
+      "title": "Walk the harbor with a naturalist",
+      "category": "Events",
+      "date": "2027-06-12",
+      "time": "10:00",
+      "location": "South Pier",
+      "summary": "Explore the tide pools on a guided morning walk along the south shore.",
+      "details": "The group meets by the wooden sign at the start of the pier. Bring sturdy shoes and water. Children should be accompanied by an adult."
+    },
+    {
+      "id": "playground-review",
+      "title": "Playground design open house",
+      "category": "Meetings",
+      "date": "2027-06-17",
+      "time": "17:00",
+      "location": "Town Hall",
+      "summary": "View the proposed play spaces and share feedback with the parks committee.",
+      "details": "Drop in any time between 5 and 7 pm. Large-print plans and a model of the space will be available."
+    },
+    {
+      "id": "garden-day",
+      "title": "Community garden work day",
+      "category": "Community",
+      "date": "2027-06-19",
+      "time": "09:30",
+      "location": "Mill Lane Garden",
+      "summary": "Help plant the last of the summer seedlings and repair the raised beds.",
+      "details": "No experience is necessary. Tools and gloves will be available beside the garden gate."
+    },
+    {
+      "id": "water-desk",
+      "title": "Water office hours extended",
+      "category": "Services",
+      "date": "2027-06-24",
+      "time": "16:00",
+      "location": "Town Hall",
+      "summary": "The water office will stay open until 7 pm for residents who need an evening appointment.",
+      "details": "The service desk can help with billing questions and new service requests. Bring your account number if you have one."
+    },
+    {
+      "id": "quay-paving",
+      "title": "Quay Street paving begins",
+      "category": "Roads",
+      "date": "2027-07-06",
+      "time": "08:00",
+      "location": "Quay Street",
+      "summary": "Crews will resurface the south lane between Pier Road and Market Street.",
+      "details": "One lane will remain open. Expect short delays between 8 am and 4 pm. The bus stop will move to Market Street for the day."
+    }
+  ]
+};
+
+</script><script>
+(() => {
+  'use strict';
+  const board = window.NOTICE_BOARD;
+  if (!NoticeData.validBoard(board)) return;
+  const $ = selector => document.querySelector(selector);
+  const el = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const paths = {
+    bookmark:'M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z',
+    mail:'M3 5h18v14H3z M3 6l9 7 9-7',
+    search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0 M16 16l5 5',
+    prev:'M14 6l-6 6 6 6', next:'M10 6l6 6-6 6', close:'M6 6l12 12M6 18 18 6',
+    calendar:'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16',
+    clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3.5 2',
+    location:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+    pin:'M15 3l6 6-3 1-5 5v4l-8-8h4l5-5zM9 15l-6 6',
+    Roads:'M3 9h18v6H3zM5 15v6m14-6v6M5 9V6m14 3V6M4 14l5-5m1 6 6-6m0 6 5-5',
+    Meetings:'M2 9l10-6 10 6zM5 12v6m5-6v6m4-6v6m5-6v6M3 21h18',
+    Events:'M3 6h18v15H3zM7 3v5m10-5v5M3 11h18M9 16l2 2 4-4',
+    Services:'M14 5a6 6 0 0 0-2 7l-8 7a2 2 0 0 0 3 3l7-8a6 6 0 0 0 7-8l-4 4-3-3 4-4a6 6 0 0 0-4 2z',
+    Community:'M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2m0-16a4 4 0 0 1 0 7m2 3q3 1 2 6',
+    print:'M6 8V3h12v5M6 17H2V8h20v9h-4M6 14h12v7H6zM17 11h1',
+    link:'M9 15l6-6M11 6l2-2a5 5 0 0 1 7 7l-2 2m-5 5-2 2a5 5 0 1 1-7-7l2-2',
+  };
+  function icon(name) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('aria-hidden','true');
+    const path = document.createElementNS(ns,'path');
+    path.setAttribute('d', paths[name]);
+    svg.append(path);
+    return svg;
+  }
+  document.querySelectorAll('[data-icon]').forEach(node => node.replaceWith(icon(node.dataset.icon)));
+  document.querySelectorAll('[data-name]').forEach(node => node.textContent = board.name);
+  document.title = board.name + ' · Community notices';
+
+  const categories = ['All notices', ...NoticeData.categories];
+  const { dateKey, visible, upcoming, shareLink, date, longDate, shortDate, time, normalizeSearch, searchText } = NoticeData;
+  const searchIndex = new Map(board.notices.map(n => [n.id, searchText(n)]));
+  let today = dateKey(new Date());
+  let active = visible(board.notices, today);
+  let agendaSource = [];
+  const storage = 'notices/' + location.pathname.replace(/index\.html$/,'') + '/' + board.name;
+  let saved = new Set();
+  try { saved = new Set(JSON.parse(localStorage.getItem(storage) || '[]')); } catch {}
+  let category = categories[0], day = '', savedOnly = false;
+  const first = active.find(n => n.date >= today) || active[0];
+  let month = date((first?.date || today).slice(0,7)+'-01');
+  const search = $('#search');
+  const dialog = $('dialog');
+  let toastTimer;
+  function say(text) {
+    const region = $(dialog.open ? '#dialog-status' : '#toast');
+    region.textContent = text;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => region.textContent = '',2400);
+  }
+  function button(cls,label,action) {
+    const b = el('button', cls, label);
+    b.onclick = action;
+    return b;
+  }
+  function details(n) {
+    const block = el('div','meta');
+    for (const [kind, value] of [['calendar',longDate(n.date)],['clock',n.time && time(n.time)],['location',n.location]]) {
+      if (!value) continue;
+      const item = el('span',null,value);
+      item.prepend(icon(kind));
+      block.append(item);
+    }
+    return block;
+  }
+  function saveButton(n) {
+    const b = button('save',null,() => {
+      if (saved.has(n.id)) saved.delete(n.id); else saved.add(n.id);
+      try {
+        localStorage.setItem(storage,JSON.stringify([...saved]));
+        say(saved.has(n.id) ? 'Saved on this device' : 'Removed from saved notices');
+      } catch { say('Changes kept for this visit only'); }
+      render();
+      if (dialog.open) update();
+      else ($('#cards [data-id="' + n.id + '"] .save') || $('#saved')).focus({preventScroll:true});
+    });
+    b.append(icon('bookmark'));
+    function update() {
+      b.setAttribute('aria-pressed',saved.has(n.id));
+      b.title = saved.has(n.id) ? 'Remove from saved' : 'Save notice';
+      b.setAttribute('aria-label',b.title+' · '+n.title);
+    }
+    update();
+    return b;
+  }
+  function card(n) {
+    const article = el('article',n.category);
+    article.dataset.id = n.id;
+    const tile = el('div','tile');
+    tile.append(icon(n.category));
+    const body = el('div','body');
+    const labels = el('div','labels');
+    labels.append(el('span','tag',n.category));
+    if (n.pinned) {
+      const pin = el('span','pin','Pinned');
+      pin.prepend(icon('pin'));
+      labels.append(pin);
+    }
+    const title = el('h2');
+    const link = el('a',null,n.title);
+    link.href = '#notice-' + n.id;
+    title.append(link);
+    body.append(labels,title,el('p',null,n.summary),details(n));
+    article.append(tile,body,saveButton(n));
+    return article;
+  }
+
+  for (const c of categories) {
+    $('.filters').append(button('',c,() => { category = c; day = ''; render(); }));
+  }
+  function render() {
+    $('#all').setAttribute('aria-pressed',!savedOnly);
+    $('#saved').setAttribute('aria-pressed',savedOnly);
+    const count = active.filter(n => saved.has(n.id)).length;
+    $('#saved-count').hidden = !count;
+    $('#saved-count').textContent = count;
+    for (const b of $('.filters').children) b.setAttribute('aria-pressed',b.textContent === category);
+    const query = normalizeSearch(search.value);
+    const base = active.filter(n => (!savedOnly || saved.has(n.id))
+      && (category === categories[0] || category === n.category)
+      && searchIndex.get(n.id).includes(query));
+    const list = base.filter(n => !day || n.date === day)
+      .sort((a,b) => Number(!!b.pinned) - Number(!!a.pinned));
+    $('.status').hidden = !query && !day && category === categories[0] && !savedOnly;
+    $('#match').textContent = list.length + (savedOnly ? ' saved' : '') + (list.length === 1 ? ' notice' : ' notices') + (day ? ' · '+longDate(day) : '');
+    $('#reset').textContent = savedOnly && !day && !query && category === categories[0] ? 'View all notices' : 'Clear filters';
+    $('#cards').replaceChildren(...list.map(card));
+    if (!list.length) {
+      const empty = el('div','empty');
+      const fresh = savedOnly && !count;
+      empty.append(icon(fresh ? 'bookmark':'search'), el('h2',null,fresh ? 'No saved notices yet' : active.length ? 'No matching notices' : 'No current notices'),
+        el('p',null,fresh ? 'Use the bookmark on a notice to keep it on this device.' : active.length ? 'Try another search or clear your filters.' : 'Check back for new community updates.'));
+      $('#cards').append(empty);
+    }
+    renderMonth(base);
+    agendaSource = base;
+    renderAgenda();
+  }
+  function renderAgenda() {
+    const agenda = upcoming(agendaSource, new Date());
+    $('.upcoming').hidden = !agenda.length;
+    const list = $('#agenda');
+    if (agenda.length === list.children.length && agenda.every((n,i) => list.children[i].hash === '#notice-' + n.id)) return;
+    const focused = list.contains(document.activeElement) && document.activeElement.hash;
+    list.replaceChildren(...agenda.map(n => {
+      const link = el('a');
+      link.href = '#notice-' + n.id;
+      link.append(el('span','small-date',shortDate(n.date)),el('span',null,n.title));
+      return link;
+    }));
+    if (focused) ([...list.children].find(link => link.hash === focused) || list.firstChild || $('#next')).focus({preventScroll:true});
+  }
+  function renderMonth(list) {
+    $('#month').textContent = month.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+    const grid = $('#calendar');
+    grid.replaceChildren(...['Su','Mo','Tu','We','Th','Fr','Sa'].map(d => el('span','weekday',d)));
+    for (let i=0; i<month.getDay(); i++) grid.append(el('span'));
+    for (let d = new Date(month); d.getMonth() === month.getMonth(); d.setDate(d.getDate()+1)) {
+      const key = dateKey(d);
+      const hits = list.filter(n => n.date === key);
+      if (!hits.length) { grid.append(el('span','date',d.getDate())); continue; }
+      const b = button('date',d.getDate(),() => {
+        day = day === key ? '' : key;
+        render();
+        if (mobile.matches) {
+          $('#mobile-calendar').click();
+          $('#mobile-calendar').focus();
+        } else $('#calendar [data-day="'+key+'"]').focus({preventScroll:true});
+      });
+      b.dataset.day = key;
+      b.setAttribute('aria-pressed',day === key);
+      b.setAttribute('aria-label',longDate(key)+', '+hits.length+(hits.length===1?' notice':' notices'));
+      b.title = hits.map(n => n.title).join(' · ');
+      grid.append(b);
+    }
+  }
+  function reset(only) {
+    savedOnly = only;
+    category = categories[0];
+    day = search.value = '';
+    render();
+  }
+  $('#all').onclick = () => reset(false);
+  $('#reset').onclick = () => {
+    const keepSaved = savedOnly && (day || search.value.trim() || category !== categories[0]);
+    reset(Boolean(keepSaved));
+    $('.filters button').focus({preventScroll:true});
+  };
+  $('#saved').onclick = () => reset(true);
+  search.oninput = () => { day = ''; render(); };
+  document.addEventListener('keydown', e => {
+    if (e.key === '/' && !dialog.open && e.target !== search && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault(); search.focus();
+    }
+  });
+  for (const [id,offset] of [['#prev',-1],['#next',1]]) {
+    $(id).onclick = () => { month.setMonth(month.getMonth()+offset); day=''; render(); };
+  }
+  $('#print').onclick = () => window.print();
+  const mobile = matchMedia('(max-width: 960px)');
+  function positionCalendar() {
+    $(mobile.matches ? '#mobile-slot' : '#desktop-slot').append($('#aside'));
+    $('#aside').hidden = mobile.matches;
+    $('#mobile-calendar').setAttribute('aria-expanded','false');
+  }
+  $('#mobile-calendar').onclick = () => {
+    $('#aside').hidden = !$('#aside').hidden;
+    $('#mobile-calendar').setAttribute('aria-expanded',!$('#aside').hidden);
+  };
+  mobile.addEventListener('change',positionCalendar);
+
+  function openDialog(...parts) {
+    $('#toast').textContent = '';
+    $('#dialog-status').textContent = '';
+    $('#dialog-body').replaceChildren(...parts);
+    $('#dialog-body h2').id = 'dialog-title';
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+  let opener;
+  // Remember a board action separately from a direct link in a new tab.
+  document.addEventListener('click', e => {
+    const link = e.target.closest('a[href^="#notice-"]');
+    if (!link || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    e.preventDefault();
+    opener = { list: link.closest('#agenda') || $('#cards'), hash: link.hash };
+    try {
+      history.pushState({ fromBoard: true }, '', link.hash);
+    } catch { location.hash = link.hash; return; }
+    showLinkedNotice();
+  });
+  function showLinkedNotice() {
+    if (!location.hash.startsWith('#notice-')) { dialog.close(); return; }
+    const n = active.find(item => '#notice-'+item.id === location.hash);
+    if (!n) {
+      openDialog(el('h2', null, 'Notice unavailable'),
+        el('p', null, 'This notice may have expired or been removed. Close this window to browse current notices.'));
+      return;
+    }
+    const actions = el('div','actions');
+    const share = button('outline','Copy link',async () => {
+      const url = shareLink(location.href, n.id);
+      try { await navigator.clipboard.writeText(url); share.lastChild.textContent = 'Copied'; }
+      catch { window.prompt('Copy this notice link',url); }
+    });
+    share.prepend(icon('link'));
+    if (location.protocol !== 'file:') actions.append(share);
+    const print = button('outline','Print',() => window.print());
+    print.prepend(icon('print'));
+    actions.append(print, saveButton(n));
+    openDialog(el('span','tag '+n.category,n.category),el('h2',null,n.title),
+      details(n),el('p',null,n.summary),el('p','more',n.details || ''),actions);
+  }
+  $('#contact').onclick = () => {
+    const link = el('a','outline',board.contact);
+    link.prepend(icon('mail'));
+    link.href = 'mailto:' + encodeURIComponent(board.contact).replace('%40','@');
+    openDialog(el('h2',null,'Contact the board'),el('p',null,'Send a question, correction, or notice for '+board.name+' to the board coordinator.'),link);
+  };
+  $('#close').onclick = () => dialog.close();
+  dialog.addEventListener('click',e => { if (e.target === dialog) dialog.close(); });
+  dialog.addEventListener('close',() => {
+    if (dialog.open) return;
+    if (opener) {
+      // Saving from the dialog may have replaced the whole list.
+      const origin = [...opener.list.querySelectorAll('a')].find(link => link.hash === opener.hash);
+      (origin || $('#notices')).focus({preventScroll:true});
+      opener = null;
+    }
+    if (location.hash.startsWith('#notice-')) {
+      try {
+        if (history.state?.fromBoard) history.back();
+        else history.replaceState(null,'',location.href.split('#')[0]);
+      }
+      catch { location.hash=''; }
+    }
+  });
+  window.addEventListener('hashchange',showLinkedNotice);
+
+  // A modal lives on the browser's top layer and can clip long printouts.
+  window.addEventListener('beforeprint', () => {
+    if (!dialog.open) return;
+    const print = $('#dialog-body').cloneNode(true);
+    print.removeAttribute('id');
+    print.querySelector('h2').removeAttribute('id');
+    print.querySelector('.actions')?.remove();
+    $('#print-notice').replaceChildren(el('strong', null, board.name), print);
+  });
+  window.addEventListener('afterprint', () => $('#print-notice').replaceChildren());
+
+  // Recheck expiry on return to an open tab and on displays left up overnight.
+  function refreshDates() {
+    const now = dateKey(new Date());
+    if (now === today) { renderAgenda(); return; }
+    today = now;
+    active = visible(board.notices, today);
+    if (day && !active.some(n => n.date === day)) day = '';
+    render();
+    if (dialog.open && location.hash.startsWith('#notice-')) showLinkedNotice();
+  }
+  window.addEventListener('pageshow', refreshDates);
+  document.addEventListener('visibilitychange', refreshDates);
+  setInterval(refreshDates, 60000);
+  positionCalendar();
+  render();
+  showLinkedNotice();
+})();
+
+</script></body>
+</html>

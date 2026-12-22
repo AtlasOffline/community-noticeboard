@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Notice editor · Community Noticeboard</title>
+<style>
+  :root { color-scheme: light; --pine:#133e46; --sea:#086559; --line:#d2dcd6; --muted:#506661; --paper:#f7f6ef }
+  * { box-sizing:border-box }
+  [hidden] { display:none!important }
+  body { margin:0; font:1rem/1.45 system-ui,sans-serif; color:var(--pine); background:var(--paper) }
+  h1,h2,p { margin:0 }
+  h1,h2 { font:normal 2.1rem/1.14 Georgia,serif; letter-spacing:-.025em }
+  h2 { font-size:1.65rem }
+  .wrap { width:min(1140px,94%); margin:auto }
+  header { background:var(--pine); color:white; padding:1.3rem 0; border-top:5px solid #eab960 }
+  .row { display:flex; gap:.75rem; flex-wrap:wrap; align-items:center; justify-content:space-between }
+  .kicker { font-weight:700; font-size:.72rem; letter-spacing:.13em; text-transform:uppercase; color:#f5d08a; margin-bottom:.22rem }
+  button,input,select,textarea { font:inherit; color:inherit }
+  button { cursor:pointer; border:1px solid transparent; border-radius:6px; padding:.62rem .9rem; background:var(--sea); color:white; font-size:.91rem; font-weight:650 }
+  button:hover { background:#0b504a }
+  button:focus-visible,summary:focus-visible,input:focus,select:focus,textarea:focus { outline:3px solid #d58d22; outline-offset:2px }
+  button.secondary { color:var(--sea); border-color:#8eaba3; background:white }
+  button.secondary:hover { background:#edf6f0 }
+  header .secondary { background:none; color:white }
+  header button.secondary { color:white; background:transparent }
+  header button.secondary:hover { background:#28545b }
+  #download { background:#f3cd80; color:var(--pine) }
+  #download:hover { background:#ffe0a4 }
+  .intro { padding:1.1rem 0 .95rem; font-size:1rem; color:var(--muted) }
+  #blank { margin-top:.8rem }
+  p[role=status]:not(:empty) { font-weight:650; margin-top:.25rem; color:var(--sea) }
+  p[role=status].error:not(:empty) { color:#a02c21 }
+  #notice-status:not(:empty) { margin:0 0 .85rem; font-size:.92rem }
+  .layout { display:grid; grid-template-columns:minmax(245px,31%) minmax(0,1fr); gap:1.25rem; align-items:start; margin-bottom:1.5rem }
+  .panel { border:1px solid var(--line); background:white; border-radius:12px; padding:1.25rem; min-width:0 }
+  details { margin-bottom:1rem }
+  summary { cursor:pointer; font-weight:650; overflow-wrap:anywhere }
+  details label { margin-top:.8rem }
+  #list { padding:.4rem 0 0; list-style:none; margin:0; max-height:32rem; overflow:auto }
+  #list li { border-top:1px solid var(--line); margin:.3rem 0; padding-top:.3rem }
+  #list button { width:100%; text-align:left; color:var(--pine); background:transparent; padding:.7rem; overflow-wrap:anywhere }
+  #list button:hover { background:#f3f7f4 }
+  #list button[aria-current=true] { background:#e5f2ed; box-shadow:inset 4px 0 var(--sea) }
+  #list button:focus-visible { outline-offset:-3px }
+  #list span,.hint { display:block; color:var(--muted); font-size:.83rem; font-weight:450; margin-top:.22rem }
+  #list .warning,#expiry-warning { color:#89500b; font-weight:650 }
+  .fields { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.8rem 1rem; margin:1rem 0 }
+  label { display:block; font-size:.9rem; font-weight:650; grid-column:span 6; min-width:0 }
+  .third { grid-column:span 2 }
+  .wide { grid-column:span 4 }
+  input:not([type=checkbox]),textarea,select { min-width:0; width:100%; border:1px solid #95aaa4; background:#fff; padding:.54rem .62rem; border-radius:5px; display:block; margin-top:.25rem; font-size:1rem; font-weight:400 }
+  textarea { resize:vertical }
+  input[type=checkbox] { width:1.13rem; height:1.13rem; margin:0 .32rem 0 0; vertical-align:middle; accent-color:var(--sea) }
+  .actions { border-top:1px solid var(--line); padding-top:1rem }
+  #remove { color:#9d3429; background:transparent; padding-left:.2rem }
+  #remove:hover { text-decoration:underline }
+  #save { margin-left:auto }
+  @media (max-width:840px) {
+    .layout { grid-template-columns:minmax(0,1fr) }
+    #list { max-height:12rem }
+    .panel { padding:1rem }
+  }
+  @media (max-width:540px) {
+    .third,.wide { grid-column:span 6 }
+    .row { gap:.65rem }
+    header button { flex:1; padding:.6rem }
+    header .row .row { width:100% }
+  }
+</style>
+<!--
+MIT License
+
+Copyright (c) 2026 Atlas Offline
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CjxjaXJjbGUgY3g9IjMyIiBjeT0iMzIiIHI9IjMxIiBmaWxsPSIjMTIzZjQ2Ii8+CjxjaXJjbGUgY3g9IjQyIiBjeT0iMjQiIHI9IjEwIiBmaWxsPSIjZmZjYjcxIi8+CjxwYXRoIGQ9Ik0yNCAyMWgxMmwzIDIxSDIxem0tMi0yIDgtOCA4IDh6bS0xIDFoMTh2M0gyMSIgZmlsbD0iI2ZmZmRmMSIvPgo8cGF0aCBkPSJNMjcgMzBoNmwtMS00aC00em0yIDEydi02aDN2NnoiIGZpbGw9IiMxMjNmNDYiLz4KPHBhdGggZD0iTTEwIDQzcTYtNCAxMSAwdDExIDAgMTEgMCAxMSAwTTE2IDQ5cTUtMyAxMSAwdDExIDAgMTAgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYThkZWQ1IiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjwvc3ZnPgo="><style>.sample-bar { background:#133e46; color:#fff; font:600 .88rem/1.4 system-ui,sans-serif }
+.sample-bar .wrap { min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:.65rem }
+.sample-bar a { color:#ffdb92; padding:.6rem 0 }
+.sample-bar a:hover,.intro a:hover { text-decoration:underline }
+.sample-bar a span { margin-left:.2rem }
+.intro a { font-weight:650; color:#086559; white-space:nowrap; text-decoration:none }
+#preview-window { border:none; border-radius:12px; width:min(1340px,95vw); height:94dvh; max-width:95vw; max-height:94dvh; padding:0; color:#133e46 }
+#preview-window[open] { display:flex; flex-direction:column }
+#preview-window::backdrop { background:#0b2327ae }
+#preview-window > div { padding:.65rem 1.2rem; font-size:.93rem; border-bottom:1px solid #d2dcd6 }
+#preview-window iframe { width:100%; flex:1; min-height:0; border:0 }
+body:has(#preview-window[open]) { overflow:hidden }
+@media (max-width:540px) {
+  .sample-bar { font-size:.78rem }
+  #preview-window > div { padding:.5rem; font-size:.8rem }
+  #preview-window strong { flex:1 }
+  #preview-window button { padding:.45rem .6rem }
+}
+@media print { .sample-bar { display:none } }
+</style></head>
+<body>
+<header>
+  <div class="wrap row">
+    <div><p class="kicker">Alderwick · Editor demo</p><h1>Notice editor</h1></div>
+    <div class="row">
+      <input type="file" id="file" accept=".js,.json" hidden>
+      <button id="open" hidden>Open notices.js</button><button class="secondary" id="preview">Preview board</button>
+      <button id="download">Download notices.js</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <p><a href="./index.html">← Sample board</a> &nbsp; Edit a fictional notice and choose <strong>Preview board</strong>. Changes stay in this tab. Nothing is published.</p>
+    <p id="status" role="status"></p>
+  </div>
+  <div class="layout">
+    <aside>
+      <details class="panel" id="settings">
+        <summary>Board settings · <span id="boardName"></span></summary>
+        <label>Town or group name<input id="name" required></label>
+        <label>Contact email<input type="email" id="contact" required></label>
+        <p class="hint">Both appear on the public board.</p>
+        <button id="blank" class="secondary">Start a blank board</button>
+      </details>
+      <section class="panel">
+        <div class="row"><h2>Notices <span id="count"></span></h2><button id="new" class="secondary">+ New notice</button></div>
+        <ul id="list"></ul>
+      </section>
+    </aside>
+    <form id="editor" class="panel">
+      <div class="row">
+        <h2 id="heading">Edit notice</h2>
+        <label><input type="checkbox" name="pinned">Pin to top</label>
+      </div>
+      <p class="hint">Fields marked * are required.</p>
+      <div class="fields">
+        <label>Title *<input name="title" required></label>
+        <label class="third">Category *
+          <select name="category" required>
+            <option>Meetings</option><option>Events</option><option>Services</option><option>Roads</option><option>Community</option>
+          </select>
+        </label>
+        <label class="third">Event or start date *<input type="date" name="date" min="0001-01-01" max="9999-12-31" required></label>
+        <label class="third">Local time<input type="time" name="time"></label>
+        <label class="wide">Location<input name="location"></label>
+        <label class="third">Expires<input type="date" name="expires" min="0001-01-01" max="9999-12-31" aria-describedby="expiry-hint expiry-warning"><span class="hint" id="expiry-hint">Last visible day. Blank keeps it on the board.</span><span class="hint" id="expiry-warning" role="status"></span></label>
+        <label>Short summary *<textarea name="summary" rows="2" required></textarea></label>
+        <label>More details<textarea name="details" rows="4"></textarea></label>
+      </div>
+      <div id="notice-actions">
+        <p id="notice-status" role="status"></p>
+        <div class="row actions">
+          <button type="button" id="remove">Delete notice</button>
+          <button id="save">Save notice</button>
+        </div>
+      </div>
+    </form>
+  </div>
+  <noscript>Enable JavaScript in this browser to edit the board.</noscript>
+</main>
+<script>
+// A classic script so the editor and the board also work from file://.
+const NoticeData = (() => {
+  'use strict';
+  const categories = ['Meetings', 'Events', 'Services', 'Roads', 'Community'];
+  const fields = ['id', 'title', 'category', 'date', 'summary', 'details', 'time', 'location', 'pinned', 'expires'];
+  const text = value => typeof value === 'string' && value.trim().length > 0;
+  const allowed = (item, keys) => item && Object.keys(item).every(key => keys.includes(key));
+  const pad = n => String(n).padStart(2, '0');
+  function dateKey(d) {
+    return [String(d.getFullYear()).padStart(4, '0'), pad(d.getMonth() + 1), pad(d.getDate())].join('-');
+  }
+
+  function isDate(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false;
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value);
+  }
+
+  // Block unknown fields, including unpublished notes hidden from the editor.
+  function validBoard(board) {
+    if (!allowed(board, ['name', 'contact', 'notices']) || !text(board.name)
+        || !text(board.contact) || !/^[^\s@]+@[^\s@]+$/.test(board.contact)
+        || !Array.isArray(board.notices)) return false;
+    const ids = new Set();
+    return board.notices.every(item => {
+      if (!allowed(item, fields) || !text(item.id) || !/^[a-z0-9-]+$/.test(item.id) || ids.has(item.id)) return false;
+      ids.add(item.id);
+      return text(item.title) && text(item.summary) && categories.includes(item.category)
+        && isDate(item.date) && (!item.expires || isDate(item.expires))
+        && ['details','time','location','expires'].every(key => item[key] === undefined || typeof item[key] === 'string')
+        && (!item.time || /^([01]\d|2[0-3]):[0-5]\d$/.test(item.time))
+        && (item.pinned === undefined || typeof item.pinned === 'boolean');
+    });
+  }
+
+  function parse(source) {
+    const json = source.trim().replace(/^window\.NOTICE_BOARD\s*=\s*/, '').replace(/;\s*$/, '');
+    const board = JSON.parse(json);
+    if (!validBoard(board)) throw new Error('Invalid board or unexpected fields');
+    return board;
+  }
+
+  function serialize(board) {
+    if (!validBoard(board)) throw new Error('Invalid board or unexpected fields');
+    return 'window.NOTICE_BOARD = ' + JSON.stringify(board, null, 2).replaceAll('<', '\\u003c') + ';\n';
+  }
+
+  function idForNotice(item, notices) {
+    if (item.id) return item.id;
+    // Public links survive title edits. Keep draft text out of new IDs.
+    let id;
+    do {
+      const bytes = crypto.getRandomValues(new Uint8Array(8));
+      id = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    } while (notices.some(n => n.id === id));
+    return id;
+  }
+
+  function expiresEarly({date, expires}) {
+    return Boolean(date && expires && expires < date);
+  }
+
+  const date = iso => new Date(iso + 'T12:00:00');
+  const longDate = iso => date(iso).toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
+  const shortDate = iso => date(iso).toLocaleDateString('en-US', {month:'short', day:'numeric'});
+  const time = t => new Date('2000-01-01T' + t).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});
+  // Browser time labels can use a narrow no-break space before AM or PM.
+  const normalizeSearch = value => value.trim().toLowerCase().replace(/\s+/g, ' ');
+  function searchText(n) {
+    return normalizeSearch([n.title, n.summary, n.details, n.location, n.category,
+      n.date, n.time, longDate(n.date), n.time && time(n.time), shortDate(n.date)].join(' '));
+  }
+
+  function visible(notices, today) {
+    return notices.filter(n => !n.expires || n.expires >= today)
+      .sort((a,b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+  }
+
+  function upcoming(notices, now) {
+    const today = dateKey(now);
+    const time = pad(now.getHours()) + ':' + pad(now.getMinutes());
+    return notices.filter(n => ['Meetings','Events','Community'].includes(n.category)
+      && (n.date > today || (n.date === today && (!n.time || n.time >= time)))).slice(0,3);
+  }
+
+  function shareLink(address, id) {
+    const url = new URL(address);
+    url.username = '';
+    url.password = '';
+    url.search = '';
+    url.hash = 'notice-' + id;
+    return url.href;
+  }
+  return { categories, dateKey, validBoard, parse, serialize, idForNotice, expiresEarly, visible, upcoming, shareLink,
+    date, longDate, shortDate, time, normalizeSearch, searchText };
+})();
+
+</script>
+<script>
+window.NOTICE_BOARD = {
+  "name": "Alderwick",
+  "contact": "clerk@example.org",
+  "notices": [
+    {
+      "id": "bridge-repairs",
+      "title": "Harbor Bridge closed for repairs",
+      "category": "Roads",
+      "date": "2027-06-02",
+      "time": "07:00",
+      "location": "Harbor Bridge",
+      "summary": "The bridge will close to vehicles June 2–4 while crews replace the timber decking.",
+      "details": "Use Mill Road and follow the posted signs. The footpath will stay open for people walking or rolling across the harbor.",
+      "pinned": true
+    },
+    {
+      "id": "council-june",
+      "title": "Town Council meeting",
+      "category": "Meetings",
+      "date": "2027-06-03",
+      "time": "18:30",
+      "location": "Town Hall",
+      "summary": "Join the council for a discussion of the new pier design and summer recreation budget.",
+      "details": "The public comment period opens after the first agenda item. Sign up with the clerk near the entrance. The step-free entrance is on the west side of the hall."
+    },
+    {
+      "id": "market-opens",
+      "title": "Opening day at the farmers’ market",
+      "category": "Events",
+      "date": "2027-06-05",
+      "time": "09:00",
+      "location": "Village Green",
+      "summary": "Pick up local produce, fresh bread, and flowers on the village green.",
+      "details": "Stalls will be open from 9 am until 1 pm. Bring a reusable bag. Bike racks are beside the library garden."
+    },
+    {
+      "id": "yard-waste",
+      "title": "Extra yard waste collection",
+      "category": "Services",
+      "date": "2027-06-07",
+      "time": "07:00",
+      "location": "All neighborhoods",
+      "summary": "Set paper bags of leaves and bundled branches at the curb before 7 am.",
+      "details": "Crews will make a single pass along each street. Please keep food scraps, soil, and plastic bags out of the collection."
+    },
+    {
+      "id": "book-swap",
+      "title": "Neighborhood book swap",
+      "category": "Community",
+      "date": "2027-06-11",
+      "time": "15:00",
+      "location": "Alderwick Library",
+      "summary": "Bring a book or find a new favorite at the library’s outdoor reading table.",
+      "details": "The library welcomes gently used books for all ages. No donation is required to take a book home. If it rains, look for the table inside the main entrance."
+    },
+    {
+      "id": "harbor-walk",
+      "title": "Walk the harbor with a naturalist",
+      "category": "Events",
+      "date": "2027-06-12",
+      "time": "10:00",
+      "location": "South Pier",
+      "summary": "Explore the tide pools on a guided morning walk along the south shore.",
+      "details": "The group meets by the wooden sign at the start of the pier. Bring sturdy shoes and water. Children should be accompanied by an adult."
+    },
+    {
+      "id": "playground-review",
+      "title": "Playground design open house",
+      "category": "Meetings",
+      "date": "2027-06-17",
+      "time": "17:00",
+      "location": "Town Hall",
+      "summary": "View the proposed play spaces and share feedback with the parks committee.",
+      "details": "Drop in any time between 5 and 7 pm. Large-print plans and a model of the space will be available."
+    },
+    {
+      "id": "garden-day",
+      "title": "Community garden work day",
+      "category": "Community",
+      "date": "2027-06-19",
+      "time": "09:30",
+      "location": "Mill Lane Garden",
+      "summary": "Help plant the last of the summer seedlings and repair the raised beds.",
+      "details": "No experience is necessary. Tools and gloves will be available beside the garden gate."
+    },
+    {
+      "id": "water-desk",
+      "title": "Water office hours extended",
+      "category": "Services",
+      "date": "2027-06-24",
+      "time": "16:00",
+      "location": "Town Hall",
+      "summary": "The water office will stay open until 7 pm for residents who need an evening appointment.",
+      "details": "The service desk can help with billing questions and new service requests. Bring your account number if you have one."
+    },
+    {
+      "id": "quay-paving",
+      "title": "Quay Street paving begins",
+      "category": "Roads",
+      "date": "2027-07-06",
+      "time": "08:00",
+      "location": "Quay Street",
+      "summary": "Crews will resurface the south lane between Pier Road and Market Street.",
+      "details": "One lane will remain open. Expect short delays between 8 am and 4 pm. The bus stop will move to Market Street for the day."
+    }
+  ]
+};
+
+</script>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const form = byId('editor');
+const fields = form.elements;
+const dateLabel = new Intl.DateTimeFormat('en-US', {month:'short', day:'numeric', year:'numeric'});
+let notices = [];
+let current = -1;
+let draft = false;
+let changed = false;
+
+function status(text, {error = false, notice = false} = {}) {
+  const target = byId(notice ? 'notice-status' : 'status');
+  byId(notice ? 'status' : 'notice-status').textContent = '';
+  target.textContent = text;
+  target.classList.toggle('error', error);
+  if (notice) byId('notice-actions').scrollIntoView({block:'nearest'});
+}
+
+function checkExpiry() {
+  const early = NoticeData.expiresEarly({date:fields.date.value, expires:fields.expires.value});
+  byId('expiry-warning').textContent = early ? 'This notice will disappear before its start date.' : '';
+}
+
+function showList() {
+  const list = byId('list');
+  list.replaceChildren();
+  byId('count').textContent = '(' + notices.length + ')';
+  const today = NoticeData.dateKey(new Date());
+  notices.forEach((item, index) => {
+    const li = document.createElement('li');
+    const button = document.createElement('button');
+    button.textContent = item.title;
+    if (index === current) button.setAttribute('aria-current', 'true');
+    const meta = document.createElement('span');
+    const expired = item.expires && item.expires < today;
+    meta.textContent = (expired ? 'Expired · ' : item.pinned ? 'Pinned · ' : '') + dateLabel.format(new Date(item.date + 'T12:00:00')) + ' · ' + item.category;
+    button.append(meta);
+    if (NoticeData.expiresEarly(item)) {
+      const warning = document.createElement('span');
+      warning.className = 'warning';
+      warning.textContent = 'Expires before start';
+      button.append(warning);
+    }
+    button.onclick = () => switchTo(index);
+    li.append(button);
+    list.append(li);
+  });
+}
+
+function select(index) {
+  current = index;
+  const item = notices[index] || {};
+  form.reset();
+  for (const key of ['title','category','date','time','location','expires','summary','details']) {
+    fields[key].setCustomValidity('');
+    if (item[key] !== undefined) fields[key].value = item[key];
+  }
+  fields.pinned.checked = !!item.pinned;
+  byId('heading').textContent = index < 0 ? 'New notice' : 'Edit notice';
+  byId('remove').hidden = index < 0;
+  draft = false;
+  checkExpiry();
+  showList();
+}
+
+function switchTo(index) {
+  if (draft && !confirm('Discard unsaved edits to this notice?')) return;
+  select(index);
+  fields.title.focus();
+  status(changed ? 'Changes are ready to download.' : 'Editing a local copy.');
+}
+
+function load(board) {
+  if (!NoticeData.validBoard(board)) throw new Error('Invalid board');
+  byId('boardName').textContent = byId('name').value = board.name;
+  byId('contact').value = board.contact;
+  notices = board.notices;
+  changed = false;
+  select(notices.length ? 0 : -1);
+}
+
+function readNotice() {
+  for (const key of ['title','summary']) {
+    fields[key].setCustomValidity(fields[key].value.trim() ? '' : 'Please enter text.');
+  }
+  if (!form.reportValidity()) return;
+  const item = { ...notices[current], pinned:fields.pinned.checked };
+  for (const key of ['title','category','date','summary','details','time','location','expires']) {
+    item[key] = fields[key].value.trim();
+  }
+  item.id = NoticeData.idForNotice(item, notices);
+  return item;
+}
+
+function save(item) {
+  if (current < 0) current = notices.length;
+  notices[current] = item;
+  changed = true;
+  select(current);
+}
+
+byId('new').onclick = () => switchTo(-1);
+byId('blank').onclick = () => {
+  if (!confirm('Clear all notices, settings and unsaved edits in this tab? Your files will stay unchanged.')) return;
+  notices = [];
+  byId('name').value = byId('contact').value = '';
+  byId('boardName').textContent = 'New board';
+  changed = true;
+  select(-1);
+  byId('name').focus();
+  status('Enter your community name and public email, then add your first notice.');
+};
+form.oninput = event => {
+  draft = true;
+  event.target.setCustomValidity('');
+  if (event.target === fields.date || event.target === fields.expires) checkExpiry();
+  status('Unsaved notice. Save it before switching notices.');
+};
+form.onsubmit = event => {
+  event.preventDefault();
+  const item = readNotice();
+  if (!item) return;
+  save(item);
+  const expired = Boolean(item.expires && item.expires < NoticeData.dateKey(new Date()));
+  const message = expired ? 'Saved with a past expiry date. This notice will be hidden but still included in the download.'
+    : 'Notice saved in this tab. Download notices.js to keep your changes.';
+  status(message, {error:expired, notice:true});
+};
+byId('remove').onclick = () => {
+  if (current < 0 || !confirm('Delete “' + notices[current].title + '” from this copy?')) return;
+  notices.splice(current, 1);
+  changed = true;
+  select(Math.min(current, notices.length - 1));
+  status('Notice removed from this copy. Download notices.js to keep the change.', {notice:true});
+};
+byId('settings').oninput = event => {
+  event.target.setCustomValidity('');
+  byId('boardName').textContent = byId('name').value.trim();
+  changed = true;
+  status('Board settings changed in this tab. Download notices.js to keep them.');
+};
+byId('download').onclick = () => {
+  const name = byId('name').value.trim();
+  byId('name').setCustomValidity(name ? '' : 'Please enter a name.');
+  for (const key of ['name','contact']) {
+    if (!byId(key).checkValidity()) {
+      byId('settings').open = true;
+      byId(key).reportValidity();
+      return;
+    }
+  }
+  // Validate a separate copy so an invalid or canceled draft stays in the form.
+  const board = { name, contact:byId('contact').value.trim(), notices:[...notices] };
+  const item = draft && readNotice();
+  if (draft && !item) return;
+  if (item) board.notices[current < 0 ? notices.length : current] = item;
+  if (!NoticeData.validBoard(board)) {
+    status('Check the board settings, dates and times before downloading.', {error:true});
+    return;
+  }
+  if (item && !confirm('Include your unsaved notice edits in notices.js?\n\nOK saves the edits and downloads the file. Anyone can read it once you upload it. Cancel keeps your draft open.')) return;
+  const file = new Blob([NoticeData.serialize(board)], {type:'text/javascript;charset=utf-8'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = 'notices.js';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  if (item) save(item);
+  changed = false;
+  const early = notices.filter(NoticeData.expiresEarly).length;
+  const warning = early === 1 ? ' One notice expires before its start date.'
+    : early ? ' ' + early + ' notices expire before their start dates.' : '';
+  status('A copy was downloaded to your device. The sample board is unchanged.' + warning);
+};
+byId('open').onclick = () => byId('file').click();
+byId('file').onchange = async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  event.target.value = '';
+  try {
+    const board = NoticeData.parse(await file.text());
+    if ((changed || draft) && !confirm('Replace this tab’s changes with the selected file?')) return;
+    load(board);
+    status('Local copy opened. Check the notices before downloading.');
+  } catch {
+    status('Your board is unchanged. Check the file for missing or unexpected fields, duplicate IDs or invalid dates.', {error:true});
+  }
+};
+window.addEventListener('beforeunload', event => {
+  if (changed || draft) {
+    event.preventDefault();
+    event.returnValue = true;
+  }
+});
+try {
+  load(window.NOTICE_BOARD);
+  status('');
+} catch {
+  select(-1);
+  byId('settings').open = true;
+  status('No local board loaded. Open notices.js or enter your board settings to start.', {error:true});
+}
+</script>
+<dialog id="preview-window" aria-label="Local preview"><div class="row"><strong>Preview · Only you can see these edits</strong><button id="back">Back to editor</button></div><iframe sandbox="allow-scripts allow-modals" title="Preview of your board"></iframe></dialog><script>
+(() => {
+  const template = "\u003c!doctype html>\n\u003chtml lang=\"en\">\n\u003chead>\n  \u003cmeta charset=\"utf-8\">\n  \u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  \u003cmeta name=\"theme-color\" content=\"#133e46\">\n  \u003cmeta http-equiv=\"Content-Security-Policy\" content=\"connect-src 'none'; form-action 'none'; base-uri 'none'\">\n  \u003ctitle>Alderwick · Fictional town demo\u003c/title>\u003c!--\nMIT License\n\nCopyright (c) 2026 Atlas Offline\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n-->\n  \u003clink rel=\"icon\" href=\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CjxjaXJjbGUgY3g9IjMyIiBjeT0iMzIiIHI9IjMxIiBmaWxsPSIjMTIzZjQ2Ii8+CjxjaXJjbGUgY3g9IjQyIiBjeT0iMjQiIHI9IjEwIiBmaWxsPSIjZmZjYjcxIi8+CjxwYXRoIGQ9Ik0yNCAyMWgxMmwzIDIxSDIxem0tMi0yIDgtOCA4IDh6bS0xIDFoMTh2M0gyMSIgZmlsbD0iI2ZmZmRmMSIvPgo8cGF0aCBkPSJNMjcgMzBoNmwtMS00aC00em0yIDEydi02aDN2NnoiIGZpbGw9IiMxMjNmNDYiLz4KPHBhdGggZD0iTTEwIDQzcTYtNCAxMSAwdDExIDAgMTEgMCAxMSAwTTE2IDQ5cTUtMyAxMSAwdDExIDAgMTAgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYThkZWQ1IiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjwvc3ZnPgo=\">\n  \u003cstyle>* { box-sizing:border-box }\n:root { --ink:#133e46; --green:#096558; --muted:#53676a; --line:#dae3df; --paper:#fafbf8; color:var(--ink); background:var(--paper); font:100%/1.55 \"Segoe UI\",system-ui,sans-serif }\nbody,h1,h2,h3,p { margin:0 }\nbody:has(dialog[open]) { overflow:hidden }\nbutton,input { font:inherit; color:inherit }\nbutton,a { -webkit-tap-highlight-color:transparent; touch-action:manipulation }\na { text-decoration:none; color:inherit }\nbutton { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; border:0; background:none; cursor:pointer; padding:0 }\nsvg { width:1.15rem; height:1.15rem; stroke:currentColor; fill:none; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8; flex-shrink:0 }\nbutton:hover,a:hover { color:var(--green) }\n:focus-visible { outline:3px solid #087c99; outline-offset:3px }\n[hidden] { display:none!important }\n.wrap { width:min(1184px,90%); margin:auto }\n.skip { position:fixed; top:-100px; left:1rem; padding:.75rem; background:white; z-index:9 }\n.skip:focus { top:1rem }\nheader { background:white }\n.header,.brand,nav,.outline,.meta,.meta span,.labels,.pin,.actions,footer .wrap,.month,.status { display:flex; align-items:center }\n.header { min-height:80px; gap:3rem }\n.brand { gap:12px; margin-right:auto; font:700 1.85rem/1.1 Georgia,serif; letter-spacing:-.04em; overflow-wrap:anywhere; min-width:0 }\n.brand img,nav,#contact { flex-shrink:0 }\nnav { gap:2.25rem; align-self:stretch }\nnav button { position:relative; height:100%; font-size:.975rem; font-weight:600 }\nnav button[aria-pressed=true] { color:var(--green) }\nnav button[aria-pressed=true]::after { content:\"\"; position:absolute; bottom:0; width:100%; height:3px; background:var(--green) }\n#saved-count { font-size:.8125rem; background:#e4f4ee; padding:0 .45rem; border-radius:1rem }\n.outline { width:max-content; max-width:100%; gap:.55rem; padding:.55rem 1.05rem; border-radius:9px; font-weight:600; font-size:.95rem; border:1px solid #bbcfca; background:white; overflow-wrap:anywhere }\n.outline:hover { background:#f1f8f5; border-color:var(--green) }\n.hero { background:#e7f3f1 url(\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5MDAgMzAwIiBmaWxsPSJub25lIj4KICA8ZGVmcz4KICAgIDxwYXR0ZXJuIGlkPSJzYWx0IiB3aWR0aD0iMTEiIGhlaWdodD0iNyIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxwYXRoIHN0cm9rZT0iI2ZmZjZkZSIgc3Ryb2tlLW9wYWNpdHk9Ii4zMiIgZD0iTTEgMWgybTMgM2gxbTIgMmgyIi8+CiAgICA8L3BhdHRlcm4+CiAgICA8cGF0dGVybiBpZD0iaGF0Y2giIHdpZHRoPSI1IiBoZWlnaHQ9IjciIHBhdHRlcm5Vbml0cz0idXNlclNwYWNlT25Vc2UiIHBhdHRlcm5UcmFuc2Zvcm09InJvdGF0ZSgyOCkiPgogICAgICA8cGF0aCBzdHJva2U9IiMxMzNlNDYiIHN0cm9rZS1vcGFjaXR5PSIuMjUiIGQ9Ik0wIDB2NyIvPgogICAgPC9wYXR0ZXJuPgogICAgPGcgaWQ9Imd1bGwiIHN0cm9rZT0iIzEzM2U0NiIgc3Ryb2tlLXdpZHRoPSIyLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgICAgIDxwYXRoIGQ9Ik0tMTQtNFEtNS01IDAgMiA0LTcgMTUtOCIvPgogICAgPC9nPgogICAgPGcgaWQ9ImZpciI+CiAgICAgIDxwYXRoIGZpbGw9ImN1cnJlbnRDb2xvciIgZD0iTS0xIDB2LTEwbC0xMyAyIDktMTMtNyAyIDktMTQtNiAyIDctMTMtNCAxIDYtMTggNiAxOC00LTEgNyAxNC02LTMgOSAxNS03LTMgMTAgMTMtMTMtMlYwWiIvPgogICAgICA8cGF0aCBmaWxsPSIjODVhZTc5IiBvcGFjaXR5PSIuNTQiIGQ9Im0wLTU2LTUgMTIgNC0yLTYgMTIgNS0yLTggMTQgOC01LTkgMTYgMTEtNi0zLTEgMy0xMC0yIDEgMy0xMS0yIDFaIi8+CiAgICA8L2c+CiAgICA8ZyBpZD0icGFuZSI+CiAgICAgIDxwYXRoIGZpbGw9IiMxNDQ5NTQiIGQ9Ik0wIDBoNnY5SDB6Ii8+CiAgICAgIDxwYXRoIHN0cm9rZT0iI2ZmZWZjYyIgc3Ryb2tlLXdpZHRoPSIuOCIgZD0iTTMgMHY5TTAgNGg2TS0xIDloOCIvPgogICAgPC9nPgogICAgPGcgaWQ9ImNvdHRhZ2UiPgogICAgICA8cGF0aCBmaWxsPSIjOTU0ODM0IiBkPSJNMzQtNDNoNXYxNGgtNXoiLz4KICAgICAgPHBhdGggZmlsbD0iI2ZmZjVkOSIgZD0iTTMzLTQ0aDd2M2gtN3pNNCAwdi0yM2wxNC0xNCAxNiAxNVYwWiIvPgogICAgICA8cGF0aCBmaWxsPSIjYWVjZGJkIiBkPSJNMzMtMjNoMzFWMEgzM3oiLz4KICAgICAgPHBhdGggZmlsbD0iI2RlNjM0MiIgZD0iTTAtMjFsMTctMTloMzZsMTUgMTlIMzFMMTctMzUgNC0yMVoiLz4KICAgICAgPHBhdGggZmlsbD0iI2E4NDIzMSIgZD0iTTE3LTQwaDM2bDMgNEgyMWwxMSAxMmgzNGwyIDNIMzFMMTctMzUgNC0yMUgwWiIvPgogICAgICA8cGF0aCBzdHJva2U9IiNmYzlhNjciIHN0cm9rZS13aWR0aD0iMS4zIiBkPSJNMjUtMzRoMTFtLTYgNGgxOW0tOC0zaDhtMyA2aDciLz4KICAgICAgPHBhdGggZmlsbD0iIzEzM2U0NiIgZD0iTTE0IDB2LTE0aDhWMFptMi0yN2g0djVoLTR6Ii8+CiAgICAgIDx1c2UgaHJlZj0iI3BhbmUiIHg9IjM5IiB5PSItMTYiLz48dXNlIGhyZWY9IiNwYW5lIiB4PSI1MyIgeT0iLTE2Ii8+CiAgICAgIDxwYXRoIHN0cm9rZT0iIzEzM2U0NiIgc3Ryb2tlLXdpZHRoPSIyIiBkPSJNNC0xaDYwIi8+CiAgICA8L2c+CiAgICA8ZyBpZD0ic2xvb3AiPgogICAgICA8cGF0aCBzdHJva2U9IiMxNjNmNDciIHN0cm9rZS13aWR0aD0iMS44IiBkPSJNMCAwdi04NSIvPgogICAgICA8cGF0aCBmaWxsPSIjZDQ1NjM3IiBkPSJNMC04NGwtMTcgNCAxNyAzeiIvPgogICAgICA8cGF0aCBmaWxsPSIjZmZmOWU4IiBkPSJNLTQtNzNRLTI0LTM2LTMyLTEwbDI4LTRaTTQtNjlsMzcgNTdINFoiLz4KICAgICAgPHBhdGggZmlsbD0iI2JhZDdjZSIgZD0iTS00LTczUS0xNy0zNC0yMC0xNWwxNiAxLTI4IDRxOS0zMCAyOC02M000LTY5cTUgNDMgMjAgNTRMNC0xMloiLz4KICAgICAgPHBhdGggc3Ryb2tlPSIjZDVhNDVmIiBkPSJNLTIyLTM1bDE4LTVtOC02IDE5IDZNNC0yOGwzMCA2Ii8+CiAgICAgIDxwYXRoIGZpbGw9IiNmZmY2ZGEiIGQ9Ik0tMTQgMXYtOWgyNWw1IDlaIi8+CiAgICAgIDxwYXRoIGZpbGw9IiMxMzNlNDYiIGQ9Ik0tMzctNHE0NSA0IDgxLTJMMzIgNmgtNjBaTS0xMC02aDV2M2gtNXptOCAwaDV2M2gtNXptOCAwaDV2M0g2eiIvPgogICAgICA8cGF0aCBmaWxsPSIjZGM1OTNkIiBkPSJNLTM0LTFxMzUgNCA3NS0ybC02IDZoLTY1WiIvPgogICAgICA8cGF0aCBzdHJva2U9IiNmZmY4ZGMiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGQ9Ik0tNTAgNmg2NG04IDBoMjEiLz4KICAgICAgPHBhdGggZmlsbD0iIzFmN2U4MSIgZD0iTS0yOSA5aDYzbC01MyAzWk04IDE2aDI1bC0xNiAyWiIvPgogICAgICA8cGF0aCBzdHJva2U9IiNkNmVmZGUiIHN0cm9rZS13aWR0aD0iMiIgZD0iTS0xNiAxNkg0bS0xMCA2SDhtLTI2IDdIMyIvPgogICAgPC9nPgogIDwvZGVmcz4KICA8cGF0aCBmaWxsPSIjZTdmM2YxIiBkPSJNMCAwaDkwMHYzMDBIMHoiLz4KCiAgPCEtLSBTdW4sIGNsb3VkIGJhbmtzIGFuZCBndWxscyAtLT4KICA8Y2lyY2xlIGN4PSI1MTkiIGN5PSI5MiIgcj0iNTciIGZpbGw9IiNmOGJjNTIiLz4KICA8cGF0aCBmaWxsPSIjZjZhNDQ4IiBkPSJNNDY0IDEwN2gxMTBsLTIgNkg0NjZabTQgMTFoMTAycS0xNyAzMS01MSAzMXQtNTEtMzEiLz4KICA8Y2lyY2xlIGN4PSI1MTkiIGN5PSI5MiIgcj0iNTYiIGZpbGw9InVybCgjc2FsdCkiLz4KICA8cGF0aCBmaWxsPSIjZmZmYmVjIiBkPSJNMjAwIDEyMHEyOS01IDUzLTUgOC0xOSA0MC0xNCA3LTE4IDI1LTE4IDE0LTI0IDQzLTE5IDI4IDMgMzEgMzAgMjUtMTAgMzcgMTIgMjItNiAzMiA2bDU1IDdIMzg3bC0yOSAzWk02ODMgODRxMjAtNyAzOS03IDMtMTQgMjYtMTIgOC0yMSAzMC0xOCAxNi0xNyAzMi0xMSAxMSAzIDE0IDEyIDI2LTkgNDMgMTggMTgtNiAzMyA0djE1SDc5MmwtMTYgM1pNMTI0IDE0OGw0OS02cTE4LTE5IDM2LTMgMjUtNCAzMCAzbDMxIDVaIi8+CiAgPHBhdGggc3Ryb2tlPSIjZmZmYmVjIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZD0iTTQyMiAxMjZoNDNtMTQgMGgxMW0tMzE1LTFoNjJtNTAxLTM1aDIwbTgxLTU5aDMyIi8+CiAgPHVzZSBocmVmPSIjZ3VsbCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzYwIDU0KSByb3RhdGUoLTkpIHNjYWxlKDEuMSkiLz4KICA8dXNlIGhyZWY9IiNndWxsIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzOTEgNzQpIHJvdGF0ZSgxNCkgc2NhbGUoLjczKSIvPgogIDx1c2UgaHJlZj0iI2d1bGwiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDMxMiA4Mikgcm90YXRlKDQpIHNjYWxlKC41MykiLz4KICA8dXNlIGhyZWY9IiNndWxsIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3MjIgMzIpIHJvdGF0ZSgtNCkgc2NhbGUoLjc4KSIvPgogIDx1c2UgaHJlZj0iI2d1bGwiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDc1NiA0MSkgcm90YXRlKDE2KSBzY2FsZSguNDgpIi8+CgogIDwhLS0gUmVjZWRpbmcgcmlkZ2VzIC0tPgogIDxwYXRoIGZpbGw9IiNhY2NmYzciIGQ9Im0xMDEgMTkxIDY0LTE1IDI2IDEgMzUtMTMgMTYgMSA0OS0xNyAyMyA1IDQwLTcgMjEtOSAyNSAyIDI5LTEwIDIwIDEgMjctMTEgMjMgOCAyMy0zIDIwLTEwIDI3IDcgMzEtMyAzNiAxMiA4MC0yOCA0MCAyIDMxLTggMTIgMyAzNy0xMiAzNCA0IDMwLTZ2MTE2SDEwMVoiLz4KICA8cGF0aCBmaWxsPSIjNzZhZGE3IiBkPSJtMTY4IDE5NCA0Ny0xMyA1Ny0yIDY4LTIwIDI5IDUgMjItNyA2MS05IDM4LTEwIDE2IDMgNTItMTEgMjUgMTMgNjMgNyAxMDYtMjMgNDAgNSAzNC0xOSA3NC0xM3YxMDVIMTY4WiIvPgogIDxwYXRoIGZpbGw9IiM0NzhiODkiIGQ9Im0xNjcgMTk0IDUyLTQgMzktMTEgMzcgNiA1MS03IDM4IDUgMjQtMTMgNDEtNCAzMC0xMiAzNiA0IDMwLTkgNTUgMTV2MzZaIi8+CiAgPHBhdGggZmlsbD0iI2Q3ZWJlMCIgZD0iTTMzOSAxODFoNjlsLTE0IDNoLTQwem0zMC0xNGg0OWwtMjMgMnpNMTQ1IDE4NWg3OWwtMjcgMloiLz4KCiAgPCEtLSBPcGVuIHdhdGVyIGFuZCBiYW5kcyBvZiBsaWdodCAtLT4KICA8cGF0aCBmaWxsPSIjYThkY2Q1IiBkPSJtNTggMTk2IDcyLTQgMTQwIDEgMTQyLTVoNDg4djExMkgyMDRsLTg4LTQgMzktMy04MS01IDU2LTYgNzQtMS0xMDMtNCA2MS01LTY1LTUgNzgtMy0yNS01LTc2LTIgNDAtNSAxMTAtMi03OC01LTQyLTggNTQtNC0xMDYtNCAxMDMtNC01Ni01IDU1LTUgNjUtMS05MS02IDIxLTVaIi8+CiAgPHBhdGggZmlsbD0iIzY4YmJiOCIgZD0ibTIyMSAyMTQgMjI5LTExIDE1NC02IDEyIDEwM0gzNTBsLTEzNC01IDM0LTMtNTUtNSAxMjEtNC02Ni02LTY2LTIgMjQtNCA0Ny0yLTEzNC01IDgwLTMgNTgtNiA1Ni00LTg5LTItNzItNiA2NS0yIDg2LTggNDUtNy05Mi0yIDI2LTRaIi8+CiAgPHBhdGggZmlsbD0iIzM3OWE5ZiIgZD0ibTQ4OCAyMzEgMTAzLTQgNDQgNjYtMTkyIDctOTUtNiA3MS0zLTM2LTQgNjQtNy03Ny00IDQyLTQtNDEtNCA3OS0zIDEyLTQtNjItNSA5OS05LTM4LTcgNDEtNFoiLz4KICA8cGF0aCBmaWxsPSIjZmZlNmEwIiBkPSJtNDk0IDE5MCA1MyAxLTMyIDMgMTcgM2gtNDZsMjMtMi0yMC0yWm0tMTUgMTFoNjRsLTMwIDMtMjItMVptLTE3IDZoNzVsLTMzIDNabTI0IDcgNjEtMi0yMCA2aC0zOFptLTI2IDloNTNsLTE3IDNabS0zMSA5IDU5LTEtMjYgNFoiLz4KICA8cGF0aCBzdHJva2U9IiNlYWY2ZTYiIHN0cm9rZS13aWR0aD0iMi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGQ9Ik0xNDcgMjAxaDU0bTE1IDBoMzVtLTUxIDloNDJtOSAwaDEybS01IDloMzhtNTQtMjFoNDBtLTQ5IDE4aDM4bS03IDZoMjJtMTIgMTNoMzNtLTg4IDEwaDUxbS0xODctMTNoMzdtLTQgMjNoMzltLTEwOSAxM2g0NG0yOCAxaDE3bTQwIDExaDMybS04MCAxMGgzNW04NC0yNGgyOW00Mi0yaDM0bS00MiAxOGgyNG00NiA0aDMybS03LTE5aDc0bS0yNC0xOGgzNyIvPgogIDx1c2UgaHJlZj0iI3Nsb29wIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyMDQgMjIxKSBzY2FsZSguMzkpIi8+CiAgPHVzZSBocmVmPSIjc2xvb3AiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQwOCAyMTMpIHNjYWxlKC41NCkiLz4KICA8dXNlIGhyZWY9IiNzbG9vcCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzEzIDI1MCkgc2NhbGUoMS4wOCkiLz4KCiAgPCEtLSBWaWxsYWdlIGFuZCB0aGUgaGlnaCBzaG9yZSAtLT4KICA8cGF0aCBmaWxsPSIjNDA3YzY5IiBkPSJtNTA2IDIwNiA1NS00MCA4MC0xNyA3MyA2IDQ4LTE0IDY5LTggNjktMjV2MTI3WiIvPgogIDxnIGNvbG9yPSIjMmM2NDU4Ij4KICAgIDx1c2UgaHJlZj0iI2ZpciIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTcxIDE3Nykgc2NhbGUoLjcyKSIvPgogICAgPHVzZSBocmVmPSIjZmlyIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1ODkgMTc5KSBzY2FsZSgxLjA1KSIvPgogICAgPHVzZSBocmVmPSIjZmlyIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2MDcgMTc2KSBzY2FsZSguNzUpIi8+CiAgICA8dXNlIGhyZWY9IiNmaXIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDY4MiAxNjcpIHNjYWxlKC44KSIvPgogICAgPHVzZSBocmVmPSIjZmlyIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3MDIgMTcxKSBzY2FsZSgxLjIyKSIvPgogICAgPHVzZSBocmVmPSIjZmlyIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3MjIgMTY0KSBzY2FsZSguOTMpIi8+CiAgICA8dXNlIGhyZWY9IiNmaXIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDc4OCAxNTcpIHNjYWxlKDEuMTIpIi8+CiAgICA8dXNlIGhyZWY9IiNmaXIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDgwOSAxNTYpIHNjYWxlKDEuNDQpIi8+CiAgICA8dXNlIGhyZWY9IiNmaXIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDgyNyAxNTEpIHNjYWxlKC45OSkiLz4KICAgIDx1c2UgaHJlZj0iI2ZpciIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODYzIDE0Nikgc2NhbGUoMS4yOCkiLz4KICAgIDx1c2UgaHJlZj0iI2ZpciIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODgzIDE0MSkgc2NhbGUoMS41MykiLz4KICA8L2c+CiAgPHVzZSBocmVmPSIjY290dGFnZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzIwIDE2NCkgc2NhbGUoLjg3KSIvPgogIDx1c2UgaHJlZj0iI2NvdHRhZ2UiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDg2OCAxNTUpIHNjYWxlKC0uODEgLjgxKSIvPgogIDxwYXRoIGZpbGw9IiM3N2E0NWYiIGQ9Ik01MDEgMjA5cTU5LTQ3IDEzMS00NWw5My01IDQ5IDQgNDQtMTUgNTAgMyAzMi0xN3Y5MVoiLz4KICA8dXNlIGhyZWY9IiNjb3R0YWdlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3NzMgMTgxKSBzY2FsZSgxLjA3KSIvPgogIDx1c2UgaHJlZj0iI2NvdHRhZ2UiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDY2OCAxODIpIHNjYWxlKC45MikiLz4KICA8cGF0aCBmaWxsPSIjMjg2NzUzIiBkPSJNNTIyIDIwMnExNC0yMCAyNi0xMiAxNS0xOSAyMy02IDE0LTkgMjYgMmwxMTUtOHExMy0xNSAyNS0yIDEyLTE5IDI2IDIgMTItNyAyMyAxIDI0LTEzIDM5LTRsNzUtMjJ2NzNaIi8+CiAgPHBhdGggZmlsbD0iIzhmYWE1NCIgZD0iTTQ3OSAyMjVxNzgtNTIgMTUwLTQ4IDUxLTIgOTIgNyAzNiA3IDEwNi04bDczIDN2NDZaIi8+CiAgPHBhdGggZmlsbD0iI2QwYzQ3OCIgZD0ibTUxOSAyMDcgMzMtMTcgNTEtMTEgNTItMiAyOCA2LTQ4IDEtNjAgNVoiLz4KCiAgPCEtLSBMYW50ZXJuLCB3YWxrIGFuZCB0b3dlciAtLT4KICA8Zz4KICAgIDxwYXRoIGZpbGw9IiMxNzQ2NTEiIGQ9Ik02MDEgMTgzdi05aDYwdjl6bTYtMTAgMTEtOTZoMjZsMTEgOTZaIi8+CiAgICA8cGF0aCBmaWxsPSIjZmZmNWQ5IiBkPSJtNjA4IDE3MyAxMS05NmgxN2wxIDk2WiIvPgogICAgPHBhdGggZmlsbD0iI2E5Y2RjMCIgZD0ibTYzNCA3NyA4IDEgMTIgOTVoLTE4WiIvPgogICAgPHBhdGggZmlsbD0idXJsKCNoYXRjaCkiIGQ9Im02MzkgNzcgNSAyIDExIDk0aC0xMFoiLz4KICAgIDxwYXRoIGZpbGw9IiNlNDY0NDEiIGQ9Im02MTcgOTEgMjggMSAzIDI0aC0zNFoiLz4KICAgIDxwYXRoIGZpbGw9IiNhNDM5MmIiIGQ9Im02MzQgOTEgMTEgMSAzIDI0aC0xM1oiLz4KICAgIDxwYXRoIGZpbGw9IiMxMzNlNDYiIGQ9Ik02MjMgMTc0di0xNHE1LTggMTAgMHYxNFptMi0zNnYtOWg1djl6bTEtMzB2LTloNHY5WiIvPgogICAgPHBhdGggZmlsbD0iIzE5NDA0YSIgZD0ibTYxMSA3MiA0MCAxLTcgMTBoLTI2Wm02LTRWNDVoMjh2MjNaIi8+CiAgICA8cGF0aCBmaWxsPSIjZmZkYTc1IiBkPSJNNjIwIDQ4aDIydjE3aC0yMloiLz4KICAgIDxwYXRoIGZpbGw9IiNmZmY4ZDkiIGQ9Ik02MjAgNDhoMTFsLTExIDEzem0xMCAxNyAxMi0xN3Y4bC03IDlaIi8+CiAgICA8cGF0aCBzdHJva2U9IiMxMzNlNDYiIHN0cm9rZS13aWR0aD0iMi4yIiBkPSJNNjI2IDQ3djIxbTEwLTIxdjIxbS0yNyA0VjYxaDQ0djExbS0zOS0xMHY5bTM0LTl2OW0tMTctNDFWMTciLz4KICAgIDxwYXRoIGZpbGw9IiMxMzNlNDYiIGQ9Ik02MDcgNjloNDh2NWgtNDh6bTctMjYgMTctMTYgMTcgMTZ2M2gtMzRaIi8+CiAgICA8cGF0aCBmaWxsPSIjZGY1NjM2IiBkPSJNNjEyIDQzcTItMTAgMTktMTcgMTYgNyAxOSAxN1oiLz4KICAgIDxwYXRoIGZpbGw9IiM5NjNhMzAiIGQ9Ik02MzEgMjZxMTQgNCAxOSAxN2gtMTJaIi8+CiAgICA8Y2lyY2xlIGN4PSI2MzEiIGN5PSIyMyIgcj0iMyIgZmlsbD0iIzEzM2U0NiIvPgogICAgPHBhdGggc3Ryb2tlPSIjZmZmM2QyIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik02MTMgNzBoMTBtLTctMjloOG0tMTggMTM1aDIwIi8+CiAgPC9nPgogIDxwYXRoIGZpbGw9IiNmMmRiOTgiIGQ9Ik02MzEgMTgycTE0IDYgNDkgOCA0OSAzIDg5IDE4bDQzIDJxLTY1LTE5LTEyNy0yMi0zNS0zLTM5LTZaIi8+CiAgPHBhdGggZmlsbD0iIzJjNzk2MCIgZD0iTTQ3NyAyMjRxNDctMjMgOTEtMjJsMzktNyA3MyA2IDYyIDJxMTAwIDYgMTU4LTM0djg4WiIvPgogIDxwYXRoIGZpbGw9IiMxMzNlNDYiIGQ9Im00NDMgMjM3IDI4LTE2IDMyLTEgMzQtMTMgMTggMSAzMC0xMCAzNS0xIDIzIDkgNTAtMyA1MyA3IDY0LTEyIDkwLTMzdjEzNUg2NTlsLTE2LTE3LTQxLTEyLTE2LTE1LTUyLTEtMTktMTQtMzEtNloiLz4KICA8cGF0aCBmaWxsPSIjNDQ3NzczIiBkPSJtNDU0IDIzMSAxOS05aDI5bC0xMiA3Wm00NiAxIDM5LTIzIDIxIDIgMTQtNC0zMSAyN1ptNTQgMTQgMzYtNDAgMjEtNSAyNyA5LTIyIDctMTIgMjItMjMgMTJabTc4LTIgMjItMzIgMjUtNCA0MyAxMC01MSAxMS0xNSAyN1ptLTggMTQgMjkgNiAyMCAyMi00Mi0xNi0yMy0xOFoiLz4KICA8cGF0aCBmaWxsPSIjYjNiYzkwIiBkPSJtNDk4IDIyOCAzMC0xOSAyMS01IDEzIDMtMjIgNFptNTUtNyAzMi0yMyAzMy0yLTI4IDZabTQ0IDYgMTctMjcgMjAgOC0xNiAxWm00MSAzIDE5LTI0IDIzLTItMjIgOFptLTEwNyAxMyAxNi0xMSAzMCA0LTIxIDFabTQ1IDQgMjMtMjAtOSAxNVoiLz4KICA8cGF0aCBmaWxsPSJ1cmwoI3NhbHQpIiBkPSJtNTI4IDIxOCA3NS0yMCA5MyAyMy00NyA0Mi03MS0xOC0zMSAzWiIvPgogIDxwYXRoIGZpbGw9IiNmOGVmZDMiIGQ9Im00MzIgMjM2IDI2LTQgNjEgMiA4IDUtMzEtMy0zOSAzem02MyA5IDM5IDEgMjMgOSAzNS0yLTExIDVoLTM0bC0xOS05Wm03MCAyMCAzNC01IDE0IDEyLTE4LTVaIi8+CgogIDwhLS0gRm9yZWdyb3VuZCBwaW5lcywgZ3Jhc3NlcyBhbmQgaW5reSByb2NrcyAtLT4KICA8ZyBjb2xvcj0iIzEzM2U0NiI+CiAgICA8dXNlIGhyZWY9IiNmaXIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDc3OSAyMjYpIHNjYWxlKDEuMikiLz4KICAgIDx1c2UgaHJlZj0iI2ZpciIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQ5IDIxNikgc2NhbGUoMS44MikiLz4KICAgIDx1c2UgaHJlZj0iI2ZpciIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODgyIDIyNCkgc2NhbGUoMi40NSkiLz4KICAgIDx1c2UgaHJlZj0iI2ZpciIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODE0IDIyNCkgc2NhbGUoMS41MykiLz4KICA8L2c+CiAgPHBhdGggZmlsbD0iIzM5N2Y2MiIgZD0iTTY1NCAzMDBxMjYtNDAgNzMtNTYgNy0yMCAyOC0xNiAxMy0yMCAyOS0xNmwzMy0ycTIwLTI4IDQwLTE4bDQzLTI0djEzMloiLz4KICA8cGF0aCBmaWxsPSIjNzdhMzViIiBkPSJNNjU2IDMwMHEyMC0zNyA4NC02MSAxOC05IDQ5LTEwbC0zNyAyMC0zNSA1LTQ3IDQ2Wm05OS0yNXEyMS0zNiA2NS00NWwtMTggMTMgNDItOS00NSAyNFoiLz4KICA8cGF0aCBmaWxsPSIjMTMzZTQ2IiBkPSJtNjMzIDMwMCA0My0yMSAyNy01IDEzLTE2IDM0LTcgMzIgMTQgMzYtNiAxMy0xNyAyNi0xMCA0MyAxdjY3WiIvPgogIDxwYXRoIGZpbGw9IiM0Nzc2NzMiIGQ9Im02NTcgMzAwIDI0LTE3IDI1LTctMTkgMjRabTU3LTEwIDctMjkgMjYtNiAxMCA0LTE3IDZabTczLTE1IDU3LTIyIDU2LTh2MzVsLTUwLTEwWiIvPgogIDxwYXRoIGZpbGw9IiMxMzNlNDYiIGQ9Im04MzggMjcwLTgtNjUgMjAgMzQgNi01MiAxNCA0NSAzMC0yOXY2NFoiLz4KICA8cGF0aCBzdHJva2U9IiNkNWQ1NzgiIHN0cm9rZS13aWR0aD0iMiIgZD0ibTczNCAyNDEtMi0xNG02IDExIDMtMTdtMiAxNiA5LTExbTQ0IDEgMy0xOG0zIDE1IDctOW0tNDYgMTggOC0xMW0tMTEgMTMtMi0xMW03OS0xOCAyLTE3bTQ1LTMgMS0xNCIvPgogIDxwYXRoIGZpbGw9IiNmZmNiNTUiIGQ9Ik03MjcgMjI1aDd2NGgtN3ptMTEtN2g1djVoLTV6bTEyIDZoNnY0aC02em00Ni0xNmg3djVoLTd6bTExIDVoNnY0aC02em0tMzkgN2g2djRoLTZ6bS0xMiAxaDV2NGgtNXptODEtMzRoNnY0aC02em00NS0xNmg2djRoLTZaIi8+CiAgPHBhdGggZmlsbD0iIzEzM2U0NiIgZD0ibTQ0MiAyNzggMjMtMTEgMTktMSAxNSAxMCAxOSA0aC02MFptLTctMjUgMTgtNSAxMSA2Wm05NiAzNiAxOS0xMiAxNyAyIDE0IDEwWiIvPgogIDxwYXRoIGZpbGw9IiM5MmFiYTAiIGQ9Im00NTIgMjczIDE3LTggMTUgMS05IDRabTkwIDEwIDgtNyA5IDEtNCA0WiIvPgogIDxwYXRoIHN0cm9rZT0iI2U1ZjRkZCIgc3Ryb2tlLXdpZHRoPSIyLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZD0iTTQwMyAyNzloNTJtMjMgMmg0Mm0tOTUtMjVoNDdtMjkgMzRoNTltNyAxaDI3bS0yMi0xN2gxNW0tMTA1LTExaDIwbS0xMjIgMzJoMjMiLz4KPC9zdmc+Cg==\") right bottom / auto min(100%,60vw / 3) no-repeat; border-block:1px solid #cfdfdb }\n.hero .wrap { padding:3.15rem 0 3.35rem }\nh1,h2,h3 { font-family:Georgia,\"Times New Roman\",serif; line-height:1.16; text-wrap:pretty }\nh1 { font-size:clamp(2.85rem,4.55vw,4.45rem); letter-spacing:-.048em; font-weight:500 }\n.hero p { margin:.5rem 0 1.55rem; color:#375d60; font-size:1.1rem; max-width:48%; overflow-wrap:anywhere }\n.search { display:flex; align-items:center; gap:.8rem; background:white; width:min(30rem,44%); padding:0 1rem; min-height:52px; color:var(--muted); border:1px solid #c7d9d6; border-radius:10px; box-shadow:0 3px 10px #28534d09,0 1px 2px #28534d08 }\n.search svg { width:1.35rem; height:1.35rem }\n.search input { padding:.6rem 0; border:0; outline:none; min-width:0; flex:1; background:transparent; color:var(--ink); font-size:1rem }\n.search:focus-within { outline:3px solid #087c99; outline-offset:2px }\n.search input::placeholder { color:#657a7c }\nkbd { background:#fafbf9; color:#687a7d; font: .9rem/1.5 system-ui; border:1px solid #dbe1e0; padding:0 .48rem; border-radius:5px }\n.search:has(input:not(:placeholder-shown)) kbd { display:none }\n.layout { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:2rem; align-items:start; padding-block:2.35rem 4rem }\n.filters { display:flex; gap:.5rem; margin:0 0 1.25rem; flex-wrap:wrap }\n.filters button { background:white; border:1px solid var(--line); border-radius:30px; font-weight:550; font-size:.94rem; min-height:40px; padding:.35rem 1.05rem; overflow-wrap:anywhere }\n.filters button:hover { border-color:var(--green) }\n.filters button[aria-pressed=true] { background:var(--green); color:white; border-color:var(--green) }\n#mobile-calendar { display:none }\n.status { justify-content:space-between; color:var(--muted); font-size:.95rem; margin-bottom:1rem; gap:.5rem }\n.status button { color:var(--green); text-decoration:underline; text-underline-offset:.2em; white-space:nowrap }\n#cards { display:grid; gap:1rem }\narticle,aside,.empty { background:white; border-radius:15px; border:1px solid var(--line); box-shadow:0 2px 3px #18353004 }\narticle { display:flex; align-items:flex-start; gap:1.25rem; position:relative; padding:1.45rem 1.55rem; transition:border-color .15s,box-shadow .15s }\narticle:hover { border-color:#acccc6; box-shadow:0 4px 16px #193d4210 }\n.tile { display:grid; place-items:center; flex-shrink:0; width:56px; height:56px; border-radius:14px; color:var(--tone); background:var(--tint) }\n.tile svg { width:29px; height:29px; stroke-width:1.6 }\n.Meetings { --tone:#35649a; --tint:#e9f1fc }\n.Roads { --tone:#a34d20; --tint:#fff0df }\n.Services { --tone:#5f5698; --tint:#efedfc }\n.Community { --tone:#9c4866; --tint:#fbeaf1 }\n.Events { --tone:#197258; --tint:#e3f4ec }\n.body { flex:1; overflow-wrap:anywhere }\n.labels { gap:1rem; margin-bottom:.38rem; font-size:.875rem; font-weight:650; line-height:1.4 }\n.tag { color:var(--tone); font-weight:650 }\n.pin { gap:.32rem; color:#8d5612; font-weight:550; font-size:.8175rem }\n.pin svg { width:1rem; height:1rem; transform:rotate(-12deg) }\narticle h2 { font-size:1.56rem; letter-spacing:-.022em }\narticle h2 a::after { position:absolute; content:\"\"; inset:0; border-radius:15px }\narticle p { margin:.45rem 0 .9rem; color:#435b5f; white-space:pre-line }\n.meta { color:#53686b; font-size:.9rem; gap:.35rem 1.25rem; flex-wrap:wrap }\n.meta span { gap:.4rem }\n.meta svg,.pin svg { width:1.03rem; height:1.03rem }\n.save,#close,.month button { position:relative; width:40px; height:40px; color:#587276; border-radius:50%; flex-shrink:0 }\n.save svg { width:1.35rem; height:1.35rem }\narticle .save { margin:-.48rem -.52rem 0 -.4rem }\n.save[aria-pressed=true] svg { fill:var(--green); stroke:var(--green) }\n.save:hover,#close:hover,.month button:hover { background:#eff6f3; color:var(--green) }\n.empty { text-align:center; padding:3rem 1rem }\n.empty svg { width:2rem; height:2rem; margin-bottom:.5rem }\n.empty p { color:var(--muted); margin-top:.5rem }\naside { padding:1.1rem 1.35rem 1rem }\n.month { margin:0 -.35rem .75rem .25rem }\n.month h2 { margin-right:auto; font-size:1.42rem; letter-spacing:-.025em }\n.month button { width:35px; height:35px }\n#calendar { display:grid; grid-template-columns:repeat(7,1fr); text-align:center; font-size:.925rem; row-gap:.12rem }\n.weekday { font-size:.825rem; font-weight:600; color:var(--muted); padding:.2rem 0 .5rem }\n.date { display:grid; place-items:center; margin:auto; width:min(100%,2.25rem); aspect-ratio:1; border-radius:50%; position:relative; color:#627679 }\nbutton.date { font-weight:650; color:#075d50; background:#e1f4ed }\nbutton.date::after { content:\"\"; position:absolute; bottom:3px; width:4px; height:4px; background:currentColor; border-radius:50% }\nbutton.date:hover,button.date[aria-pressed=true] { color:white; background:var(--green) }\n.upcoming { margin:1.1rem .25rem 0; padding:.95rem 0 0; border-top:1px solid var(--line) }\n.upcoming h3 { font-size:1.2rem; margin:.25rem 0 .5rem }\n#agenda a { display:flex; align-items:baseline; padding:.48rem 0; font-weight:550; font-size:.94rem; line-height:1.4; overflow-wrap:anywhere }\n.small-date { color:var(--green); font-size:.875rem; font-weight:650; flex:0 0 4rem }\nfooter { border-top:1px solid var(--line); font-size:.9rem; color:var(--muted) }\nfooter .wrap { padding-block:1.5rem; justify-content:space-between; gap:1rem; flex-wrap:wrap }\ndialog { width:min(92vw,36rem); color:var(--ink); background:white; padding:0; border:0; border-radius:18px; box-shadow:0 24px 55px #0d2d3650; overflow-wrap:anywhere }\ndialog::backdrop { background:#102f3899 }\n#dialog-body { padding:2.25rem }\n#dialog-body h2 { margin:.45rem 1rem 1rem 0; font-size:2rem; letter-spacing:-.03em }\n#dialog-body p { margin:1.25rem 0; white-space:pre-line }\n#dialog-body .more { color:var(--muted) }\n.actions { gap:.75rem; margin-top:1.5rem; flex-wrap:wrap }\n.actions .save { margin-left:auto }\n#close { position:absolute; top:.75rem; right:.75rem }\n#dialog-status:not(:empty) { padding:0 1.5rem 1rem; text-align:center; color:var(--green) }\n#print-notice { display:none }\n#toast:not(:empty) { position:fixed; bottom:1rem; left:50%; transform:translateX(-50%); background:var(--ink); color:white; padding:.55rem 1.2rem; border-radius:10px; pointer-events:none; width:max-content; max-width:95% }\n@media(max-width:1200px) {\n  .layout { gap:1.25rem; grid-template-columns:minmax(0,1fr) 300px }\n  .filters { gap:.4rem }\n  .filters button { font-size:.9rem; padding:.35rem .7rem }\n  aside { padding:1rem }\n  .hero .wrap { padding-block:2.6rem }\n}\n@media(max-width:960px) {\n  .layout { display:block; padding-top:1.4rem }\n  .hero .wrap { padding:2rem 0 2.5rem }\n  .hero { background-size:60% auto }\n  .hero p { max-width:55%; font-size:1rem }\n  .filters { margin-bottom:.85rem }\n  .filters button { flex:auto }\n  #mobile-calendar { display:flex; margin-bottom:.9rem; justify-content:center; width:100% }\n  #aside { max-width:460px; margin:0 auto 1rem }\n  .upcoming { display:none }\n  .header { gap:1.6rem }\n  nav { gap:1.4rem }\n}\n@media(max-width:720px) {\n  .brand { font-size:1.55rem; gap:.55rem }\n  .brand img { width:39px; height:39px }\n  .header { flex-wrap:wrap; gap:.6rem; padding-top:.7rem; min-height:auto }\n  nav { order:3; width:100%; gap:1.6rem }\n  nav button { height:44px; font-size:.94rem }\n  #contact { font-size:.875rem; padding:.4rem .7rem }\n  .hero { background-size:100% auto }\n  .hero .wrap { padding:1.6rem 0 32vw }\n  h1 { font-size:clamp(2.05rem,8.5vw,3rem) }\n  .hero p { margin:.4rem 0 1rem; max-width:100% }\n  .search { width:100%; min-height:46px }\n  kbd { display:none }\n  .layout { padding-top:1rem }\n  .filters { display:grid; grid-template-columns:repeat(3,1fr); gap:.38rem }\n  .filters button { font-size:.88rem; padding:.25rem .28rem; min-width:0 }\n  article { padding:1rem; gap:0; display:block }\n  article .save { position:absolute; right:1rem; top:1rem; margin:0 }\n  article h2 { font-size:1.4rem }\n  .tile { width:36px; height:36px; border-radius:10px; position:absolute }\n  .tile svg { width:21px; height:21px }\n  .labels { padding:0 2.4rem 0 3rem; min-height:36px; gap:.65rem; flex-wrap:wrap; margin:0 0 .75rem }\n  .meta { gap:.35rem .9rem }\n  #dialog-body { padding:1.5rem }\n  .actions { gap:.5rem }\n}\n@media print {\n  body,body:has(dialog[open]) { overflow:visible; color:#000; background:white }\n  header nav, #contact, .hero,.filters,.status,#mobile-calendar,aside,.save,footer,.actions,#close,#toast { display:none!important }\n  .layout { display:block; padding-top:1rem }\n  #cards { display:block }\n  article { break-inside:avoid; box-shadow:none; margin-bottom:1rem }\n  body:has(dialog[open]) > :not(#print-notice) { display:none!important }\n  body:has(dialog[open]) #print-notice { display:block; overflow-wrap:anywhere }\n  #print-notice h2,#print-notice p { margin:.75rem 0; white-space:pre-line }\n  #print-notice .tag { display:block }\n  dialog::backdrop { background:none }\n}\n\u003c/style>\u003cstyle>.sample-bar { background:#133e46; color:#fff; font:600 .88rem/1.4 system-ui,sans-serif }\n.sample-bar .wrap { min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:.65rem }\n.sample-bar a { color:#ffdb92; padding:.6rem 0 }\n.sample-bar a:hover,.intro a:hover { text-decoration:underline }\n.sample-bar a span { margin-left:.2rem }\n.intro a { font-weight:650; color:#086559; white-space:nowrap; text-decoration:none }\n#preview-window { border:none; border-radius:12px; width:min(1340px,95vw); height:94dvh; max-width:95vw; max-height:94dvh; padding:0; color:#133e46 }\n#preview-window[open] { display:flex; flex-direction:column }\n#preview-window::backdrop { background:#0b2327ae }\n#preview-window > div { padding:.65rem 1.2rem; font-size:.93rem; border-bottom:1px solid #d2dcd6 }\n#preview-window iframe { width:100%; flex:1; min-height:0; border:0 }\nbody:has(#preview-window[open]) { overflow:hidden }\n@media (max-width:540px) {\n  .sample-bar { font-size:.78rem }\n  #preview-window > div { padding:.5rem; font-size:.8rem }\n  #preview-window strong { flex:1 }\n  #preview-window button { padding:.45rem .6rem }\n}\n@media print { .sample-bar { display:none } }\n\u003c/style>\n\u003c/head>\n\u003cbody>\n  \u003ca class=\"skip\" href=\"#notices\">Skip to notices\u003c/a>\n  \u003cheader>\u003cdiv class=\"wrap header\">\n    \u003ca class=\"brand\" href=\"#notices\">\u003cimg src=\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CjxjaXJjbGUgY3g9IjMyIiBjeT0iMzIiIHI9IjMxIiBmaWxsPSIjMTIzZjQ2Ii8+CjxjaXJjbGUgY3g9IjQyIiBjeT0iMjQiIHI9IjEwIiBmaWxsPSIjZmZjYjcxIi8+CjxwYXRoIGQ9Ik0yNCAyMWgxMmwzIDIxSDIxem0tMi0yIDgtOCA4IDh6bS0xIDFoMTh2M0gyMSIgZmlsbD0iI2ZmZmRmMSIvPgo8cGF0aCBkPSJNMjcgMzBoNmwtMS00aC00em0yIDEydi02aDN2NnoiIGZpbGw9IiMxMjNmNDYiLz4KPHBhdGggZD0iTTEwIDQzcTYtNCAxMSAwdDExIDAgMTEgMCAxMSAwTTE2IDQ5cTUtMyAxMSAwdDExIDAgMTAgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjYThkZWQ1IiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjwvc3ZnPgo=\" width=\"46\" height=\"46\" alt=\"\">\u003cspan data-name>Community\u003c/span>\u003c/a>\n    \u003cnav aria-label=\"Notice views\">\n      \u003cbutton id=\"all\" aria-pressed=\"true\">Notice board\u003c/button>\n      \u003cbutton id=\"saved\" aria-pressed=\"false\">\u003cspan data-icon=\"bookmark\">\u003c/span>Saved\u003cspan id=\"saved-count\" hidden>\u003c/span>\u003c/button>\n    \u003c/nav>\n    \u003cbutton id=\"contact\" class=\"outline\">\u003cspan data-icon=\"mail\">\u003c/span>Contact\u003c/button>\n  \u003c/div>\u003c/header>\n  \u003cmain>\n    \u003csection class=\"hero\">\n      \u003cdiv class=\"wrap\">\n        \u003ch1>Community notices\u003c/h1>\n        \u003cp>Local updates, meetings, and events in \u003cspan data-name>our community\u003c/span>.\u003c/p>\n        \u003clabel class=\"search\">\n          \u003cspan data-icon=\"search\">\u003c/span>\n          \u003cinput type=\"search\" id=\"search\" placeholder=\"Search notices\" aria-label=\"Search notices\" autocomplete=\"off\">\n          \u003ckbd aria-hidden=\"true\">/\u003c/kbd>\n        \u003c/label>\n      \u003c/div>\n    \u003c/section>\n    \u003cdiv class=\"wrap layout\">\n      \u003csection id=\"notices\" aria-label=\"Notices\" tabindex=\"-1\">\n        \u003cdiv class=\"filters\" role=\"group\" aria-label=\"Filter by category\">\u003c/div>\n        \u003cbutton id=\"mobile-calendar\" class=\"outline\" aria-expanded=\"false\" aria-controls=\"aside\">\u003cspan data-icon=\"calendar\">\u003c/span>Browse by date\u003c/button>\n        \u003cdiv id=\"mobile-slot\">\u003c/div>\n        \u003cdiv class=\"status\" hidden>\u003cspan id=\"match\" aria-live=\"polite\">\u003c/span>\u003cbutton id=\"reset\">Clear filters\u003c/button>\u003c/div>\n        \u003cdiv id=\"cards\">\u003cp>Notices are unavailable. Enable JavaScript or contact the board administrator to check the notices file.\u003c/p>\u003c/div>\n      \u003c/section>\n      \u003cdiv id=\"desktop-slot\">\n        \u003caside id=\"aside\" aria-label=\"Community calendar\">\n          \u003cdiv class=\"month\">\n            \u003ch2 id=\"month\" aria-live=\"polite\">\u003c/h2>\n            \u003cbutton id=\"prev\" aria-label=\"Previous month\">\u003cspan data-icon=\"prev\">\u003c/span>\u003c/button>\n            \u003cbutton id=\"next\" aria-label=\"Next month\">\u003cspan data-icon=\"next\">\u003c/span>\u003c/button>\n          \u003c/div>\n          \u003cdiv id=\"calendar\">\u003c/div>\n          \u003cdiv class=\"upcoming\">\u003ch3>Coming up\u003c/h3>\u003cdiv id=\"agenda\">\u003c/div>\u003c/div>\n        \u003c/aside>\n      \u003c/div>\n    \u003c/div>\n  \u003c/main>\n  \u003cfooter>\u003cdiv class=\"wrap\">\u003cspan>\u003cspan data-name>\u003c/span> · Community notice board\u003c/span>\u003cbutton id=\"print\">\u003cspan data-icon=\"print\">\u003c/span>Print notices\u003c/button>\u003c/div>\u003c/footer>\n  \u003cdialog aria-labelledby=\"dialog-title\">\n    \u003cbutton id=\"close\" aria-label=\"Close\">\u003cspan data-icon=\"close\">\u003c/span>\u003c/button>\n    \u003cdiv id=\"dialog-body\">\u003c/div>\n    \u003cdiv id=\"dialog-status\" role=\"status\">\u003c/div>\n  \u003c/dialog>\n  \u003csection id=\"print-notice\" aria-hidden=\"true\">\u003c/section>\n  \u003cdiv id=\"toast\" role=\"status\">\u003c/div>\n\u003cscript>\n// A classic script so the editor and the board also work from file://.\nconst NoticeData = (() => {\n  'use strict';\n  const categories = ['Meetings', 'Events', 'Services', 'Roads', 'Community'];\n  const fields = ['id', 'title', 'category', 'date', 'summary', 'details', 'time', 'location', 'pinned', 'expires'];\n  const text = value => typeof value === 'string' && value.trim().length > 0;\n  const allowed = (item, keys) => item && Object.keys(item).every(key => keys.includes(key));\n  const pad = n => String(n).padStart(2, '0');\n  function dateKey(d) {\n    return [String(d.getFullYear()).padStart(4, '0'), pad(d.getMonth() + 1), pad(d.getDate())].join('-');\n  }\n\n  function isDate(value) {\n    if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value) || value.startsWith('0000')) return false;\n    const date = new Date(value);\n    return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value);\n  }\n\n  // Block unknown fields, including unpublished notes hidden from the editor.\n  function validBoard(board) {\n    if (!allowed(board, ['name', 'contact', 'notices']) || !text(board.name)\n        || !text(board.contact) || !/^[^\\s@]+@[^\\s@]+$/.test(board.contact)\n        || !Array.isArray(board.notices)) return false;\n    const ids = new Set();\n    return board.notices.every(item => {\n      if (!allowed(item, fields) || !text(item.id) || !/^[a-z0-9-]+$/.test(item.id) || ids.has(item.id)) return false;\n      ids.add(item.id);\n      return text(item.title) && text(item.summary) && categories.includes(item.category)\n        && isDate(item.date) && (!item.expires || isDate(item.expires))\n        && ['details','time','location','expires'].every(key => item[key] === undefined || typeof item[key] === 'string')\n        && (!item.time || /^([01]\\d|2[0-3]):[0-5]\\d$/.test(item.time))\n        && (item.pinned === undefined || typeof item.pinned === 'boolean');\n    });\n  }\n\n  function parse(source) {\n    const json = source.trim().replace(/^window\\.NOTICE_BOARD\\s*=\\s*/, '').replace(/;\\s*$/, '');\n    const board = JSON.parse(json);\n    if (!validBoard(board)) throw new Error('Invalid board or unexpected fields');\n    return board;\n  }\n\n  function serialize(board) {\n    if (!validBoard(board)) throw new Error('Invalid board or unexpected fields');\n    return 'window.NOTICE_BOARD = ' + JSON.stringify(board, null, 2).replaceAll('\u003c', '\\\\u003c') + ';\\n';\n  }\n\n  function idForNotice(item, notices) {\n    if (item.id) return item.id;\n    // Public links survive title edits. Keep draft text out of new IDs.\n    let id;\n    do {\n      const bytes = crypto.getRandomValues(new Uint8Array(8));\n      id = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');\n    } while (notices.some(n => n.id === id));\n    return id;\n  }\n\n  function expiresEarly({date, expires}) {\n    return Boolean(date && expires && expires \u003c date);\n  }\n\n  const date = iso => new Date(iso + 'T12:00:00');\n  const longDate = iso => date(iso).toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});\n  const shortDate = iso => date(iso).toLocaleDateString('en-US', {month:'short', day:'numeric'});\n  const time = t => new Date('2000-01-01T' + t).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});\n  // Browser time labels can use a narrow no-break space before AM or PM.\n  const normalizeSearch = value => value.trim().toLowerCase().replace(/\\s+/g, ' ');\n  function searchText(n) {\n    return normalizeSearch([n.title, n.summary, n.details, n.location, n.category,\n      n.date, n.time, longDate(n.date), n.time && time(n.time), shortDate(n.date)].join(' '));\n  }\n\n  function visible(notices, today) {\n    return notices.filter(n => !n.expires || n.expires >= today)\n      .sort((a,b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));\n  }\n\n  function upcoming(notices, now) {\n    const today = dateKey(now);\n    const time = pad(now.getHours()) + ':' + pad(now.getMinutes());\n    return notices.filter(n => ['Meetings','Events','Community'].includes(n.category)\n      && (n.date > today || (n.date === today && (!n.time || n.time >= time)))).slice(0,3);\n  }\n\n  function shareLink(address, id) {\n    const url = new URL(address);\n    url.username = '';\n    url.password = '';\n    url.search = '';\n    url.hash = 'notice-' + id;\n    return url.href;\n  }\n  return { categories, dateKey, validBoard, parse, serialize, idForNotice, expiresEarly, visible, upcoming, shareLink,\n    date, longDate, shortDate, time, normalizeSearch, searchText };\n})();\n\n\u003c/script>\u003cscript>__BOARD__\u003c/script>\u003cscript>\n(() => {\n  'use strict';\n  const board = window.NOTICE_BOARD;\n  if (!NoticeData.validBoard(board)) return;\n  const $ = selector => document.querySelector(selector);\n  const el = (tag, cls, text) => {\n    const node = document.createElement(tag);\n    if (cls) node.className = cls;\n    if (text !== undefined) node.textContent = text;\n    return node;\n  };\n  const paths = {\n    bookmark:'M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z',\n    mail:'M3 5h18v14H3z M3 6l9 7 9-7',\n    search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0 M16 16l5 5',\n    prev:'M14 6l-6 6 6 6', next:'M10 6l6 6-6 6', close:'M6 6l12 12M6 18 18 6',\n    calendar:'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16',\n    clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3.5 2',\n    location:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',\n    pin:'M15 3l6 6-3 1-5 5v4l-8-8h4l5-5zM9 15l-6 6',\n    Roads:'M3 9h18v6H3zM5 15v6m14-6v6M5 9V6m14 3V6M4 14l5-5m1 6 6-6m0 6 5-5',\n    Meetings:'M2 9l10-6 10 6zM5 12v6m5-6v6m4-6v6m5-6v6M3 21h18',\n    Events:'M3 6h18v15H3zM7 3v5m10-5v5M3 11h18M9 16l2 2 4-4',\n    Services:'M14 5a6 6 0 0 0-2 7l-8 7a2 2 0 0 0 3 3l7-8a6 6 0 0 0 7-8l-4 4-3-3 4-4a6 6 0 0 0-4 2z',\n    Community:'M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2m0-16a4 4 0 0 1 0 7m2 3q3 1 2 6',\n    print:'M6 8V3h12v5M6 17H2V8h20v9h-4M6 14h12v7H6zM17 11h1',\n    link:'M9 15l6-6M11 6l2-2a5 5 0 0 1 7 7l-2 2m-5 5-2 2a5 5 0 1 1-7-7l2-2',\n  };\n  function icon(name) {\n    const ns = 'http://www.w3.org/2000/svg';\n    const svg = document.createElementNS(ns, 'svg');\n    svg.setAttribute('viewBox','0 0 24 24');\n    svg.setAttribute('aria-hidden','true');\n    const path = document.createElementNS(ns,'path');\n    path.setAttribute('d', paths[name]);\n    svg.append(path);\n    return svg;\n  }\n  document.querySelectorAll('[data-icon]').forEach(node => node.replaceWith(icon(node.dataset.icon)));\n  document.querySelectorAll('[data-name]').forEach(node => node.textContent = board.name);\n  document.title = board.name + ' · Community notices';\n\n  const categories = ['All notices', ...NoticeData.categories];\n  const { dateKey, visible, upcoming, shareLink, date, longDate, shortDate, time, normalizeSearch, searchText } = NoticeData;\n  const searchIndex = new Map(board.notices.map(n => [n.id, searchText(n)]));\n  let today = dateKey(new Date());\n  let active = visible(board.notices, today);\n  let agendaSource = [];\n  const storage = 'notices/' + location.pathname.replace(/index\\.html$/,'') + '/' + board.name;\n  let saved = new Set();\n  try { saved = new Set(JSON.parse(localStorage.getItem(storage) || '[]')); } catch {}\n  let category = categories[0], day = '', savedOnly = false;\n  const first = active.find(n => n.date >= today) || active[0];\n  let month = date((first?.date || today).slice(0,7)+'-01');\n  const search = $('#search');\n  const dialog = $('dialog');\n  let toastTimer;\n  function say(text) {\n    const region = $(dialog.open ? '#dialog-status' : '#toast');\n    region.textContent = text;\n    clearTimeout(toastTimer);\n    toastTimer = setTimeout(() => region.textContent = '',2400);\n  }\n  function button(cls,label,action) {\n    const b = el('button', cls, label);\n    b.onclick = action;\n    return b;\n  }\n  function details(n) {\n    const block = el('div','meta');\n    for (const [kind, value] of [['calendar',longDate(n.date)],['clock',n.time && time(n.time)],['location',n.location]]) {\n      if (!value) continue;\n      const item = el('span',null,value);\n      item.prepend(icon(kind));\n      block.append(item);\n    }\n    return block;\n  }\n  function saveButton(n) {\n    const b = button('save',null,() => {\n      if (saved.has(n.id)) saved.delete(n.id); else saved.add(n.id);\n      try {\n        localStorage.setItem(storage,JSON.stringify([...saved]));\n        say(saved.has(n.id) ? 'Saved on this device' : 'Removed from saved notices');\n      } catch { say('Changes kept for this visit only'); }\n      render();\n      if (dialog.open) update();\n      else ($('#cards [data-id=\"' + n.id + '\"] .save') || $('#saved')).focus({preventScroll:true});\n    });\n    b.append(icon('bookmark'));\n    function update() {\n      b.setAttribute('aria-pressed',saved.has(n.id));\n      b.title = saved.has(n.id) ? 'Remove from saved' : 'Save notice';\n      b.setAttribute('aria-label',b.title+' · '+n.title);\n    }\n    update();\n    return b;\n  }\n  function card(n) {\n    const article = el('article',n.category);\n    article.dataset.id = n.id;\n    const tile = el('div','tile');\n    tile.append(icon(n.category));\n    const body = el('div','body');\n    const labels = el('div','labels');\n    labels.append(el('span','tag',n.category));\n    if (n.pinned) {\n      const pin = el('span','pin','Pinned');\n      pin.prepend(icon('pin'));\n      labels.append(pin);\n    }\n    const title = el('h2');\n    const link = el('a',null,n.title);\n    link.href = '#notice-' + n.id;\n    title.append(link);\n    body.append(labels,title,el('p',null,n.summary),details(n));\n    article.append(tile,body,saveButton(n));\n    return article;\n  }\n\n  for (const c of categories) {\n    $('.filters').append(button('',c,() => { category = c; day = ''; render(); }));\n  }\n  function render() {\n    $('#all').setAttribute('aria-pressed',!savedOnly);\n    $('#saved').setAttribute('aria-pressed',savedOnly);\n    const count = active.filter(n => saved.has(n.id)).length;\n    $('#saved-count').hidden = !count;\n    $('#saved-count').textContent = count;\n    for (const b of $('.filters').children) b.setAttribute('aria-pressed',b.textContent === category);\n    const query = normalizeSearch(search.value);\n    const base = active.filter(n => (!savedOnly || saved.has(n.id))\n      && (category === categories[0] || category === n.category)\n      && searchIndex.get(n.id).includes(query));\n    const list = base.filter(n => !day || n.date === day)\n      .sort((a,b) => Number(!!b.pinned) - Number(!!a.pinned));\n    $('.status').hidden = !query && !day && category === categories[0] && !savedOnly;\n    $('#match').textContent = list.length + (savedOnly ? ' saved' : '') + (list.length === 1 ? ' notice' : ' notices') + (day ? ' · '+longDate(day) : '');\n    $('#reset').textContent = savedOnly && !day && !query && category === categories[0] ? 'View all notices' : 'Clear filters';\n    $('#cards').replaceChildren(...list.map(card));\n    if (!list.length) {\n      const empty = el('div','empty');\n      const fresh = savedOnly && !count;\n      empty.append(icon(fresh ? 'bookmark':'search'), el('h2',null,fresh ? 'No saved notices yet' : active.length ? 'No matching notices' : 'No current notices'),\n        el('p',null,fresh ? 'Use the bookmark on a notice to keep it on this device.' : active.length ? 'Try another search or clear your filters.' : 'Check back for new community updates.'));\n      $('#cards').append(empty);\n    }\n    renderMonth(base);\n    agendaSource = base;\n    renderAgenda();\n  }\n  function renderAgenda() {\n    const agenda = upcoming(agendaSource, new Date());\n    $('.upcoming').hidden = !agenda.length;\n    const list = $('#agenda');\n    if (agenda.length === list.children.length && agenda.every((n,i) => list.children[i].hash === '#notice-' + n.id)) return;\n    const focused = list.contains(document.activeElement) && document.activeElement.hash;\n    list.replaceChildren(...agenda.map(n => {\n      const link = el('a');\n      link.href = '#notice-' + n.id;\n      link.append(el('span','small-date',shortDate(n.date)),el('span',null,n.title));\n      return link;\n    }));\n    if (focused) ([...list.children].find(link => link.hash === focused) || list.firstChild || $('#next')).focus({preventScroll:true});\n  }\n  function renderMonth(list) {\n    $('#month').textContent = month.toLocaleDateString('en-US',{month:'long',year:'numeric'});\n    const grid = $('#calendar');\n    grid.replaceChildren(...['Su','Mo','Tu','We','Th','Fr','Sa'].map(d => el('span','weekday',d)));\n    for (let i=0; i\u003cmonth.getDay(); i++) grid.append(el('span'));\n    for (let d = new Date(month); d.getMonth() === month.getMonth(); d.setDate(d.getDate()+1)) {\n      const key = dateKey(d);\n      const hits = list.filter(n => n.date === key);\n      if (!hits.length) { grid.append(el('span','date',d.getDate())); continue; }\n      const b = button('date',d.getDate(),() => {\n        day = day === key ? '' : key;\n        render();\n        if (mobile.matches) {\n          $('#mobile-calendar').click();\n          $('#mobile-calendar').focus();\n        } else $('#calendar [data-day=\"'+key+'\"]').focus({preventScroll:true});\n      });\n      b.dataset.day = key;\n      b.setAttribute('aria-pressed',day === key);\n      b.setAttribute('aria-label',longDate(key)+', '+hits.length+(hits.length===1?' notice':' notices'));\n      b.title = hits.map(n => n.title).join(' · ');\n      grid.append(b);\n    }\n  }\n  function reset(only) {\n    savedOnly = only;\n    category = categories[0];\n    day = search.value = '';\n    render();\n  }\n  $('#all').onclick = () => reset(false);\n  $('#reset').onclick = () => {\n    const keepSaved = savedOnly && (day || search.value.trim() || category !== categories[0]);\n    reset(Boolean(keepSaved));\n    $('.filters button').focus({preventScroll:true});\n  };\n  $('#saved').onclick = () => reset(true);\n  search.oninput = () => { day = ''; render(); };\n  document.addEventListener('keydown', e => {\n    if (e.key === '/' && !dialog.open && e.target !== search && !e.ctrlKey && !e.metaKey) {\n      e.preventDefault(); search.focus();\n    }\n  });\n  for (const [id,offset] of [['#prev',-1],['#next',1]]) {\n    $(id).onclick = () => { month.setMonth(month.getMonth()+offset); day=''; render(); };\n  }\n  $('#print').onclick = () => window.print();\n  const mobile = matchMedia('(max-width: 960px)');\n  function positionCalendar() {\n    $(mobile.matches ? '#mobile-slot' : '#desktop-slot').append($('#aside'));\n    $('#aside').hidden = mobile.matches;\n    $('#mobile-calendar').setAttribute('aria-expanded','false');\n  }\n  $('#mobile-calendar').onclick = () => {\n    $('#aside').hidden = !$('#aside').hidden;\n    $('#mobile-calendar').setAttribute('aria-expanded',!$('#aside').hidden);\n  };\n  mobile.addEventListener('change',positionCalendar);\n\n  function openDialog(...parts) {\n    $('#toast').textContent = '';\n    $('#dialog-status').textContent = '';\n    $('#dialog-body').replaceChildren(...parts);\n    $('#dialog-body h2').id = 'dialog-title';\n    if (!dialog.open) dialog.showModal();\n    dialog.scrollTop = 0;\n  }\n  let opener;\n  // Remember a board action separately from a direct link in a new tab.\n  document.addEventListener('click', e => {\n    const link = e.target.closest('a[href^=\"#notice-\"]');\n    if (!link || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;\n    e.preventDefault();\n    opener = { list: link.closest('#agenda') || $('#cards'), hash: link.hash };\n    try {\n      history.pushState({ fromBoard: true }, '', link.hash);\n    } catch { location.hash = link.hash; return; }\n    showLinkedNotice();\n  });\n  function showLinkedNotice() {\n    if (!location.hash.startsWith('#notice-')) { dialog.close(); return; }\n    const n = active.find(item => '#notice-'+item.id === location.hash);\n    if (!n) {\n      openDialog(el('h2', null, 'Notice unavailable'),\n        el('p', null, 'This notice may have expired or been removed. Close this window to browse current notices.'));\n      return;\n    }\n    const actions = el('div','actions');\n    const share = button('outline','Copy link',async () => {\n      const url = shareLink(location.href, n.id);\n      try { await navigator.clipboard.writeText(url); share.lastChild.textContent = 'Copied'; }\n      catch { window.prompt('Copy this notice link',url); }\n    });\n    share.prepend(icon('link'));\n    \n    const print = button('outline','Print',() => window.print());\n    print.prepend(icon('print'));\n    actions.append(print, saveButton(n));\n    openDialog(el('span','tag '+n.category,n.category),el('h2',null,n.title),\n      details(n),el('p',null,n.summary),el('p','more',n.details || ''),actions);\n  }\n  $('#contact').onclick = () => {\n    const link = el('a','outline',board.contact);\n    link.prepend(icon('mail'));\n    link.href = 'mailto:' + encodeURIComponent(board.contact).replace('%40','@');\n    openDialog(el('h2',null,'Contact the board'),el('p',null,'Send a question, correction, or notice for '+board.name+' to the board coordinator.'),link);\n  };\n  $('#close').onclick = () => dialog.close();\n  dialog.addEventListener('click',e => { if (e.target === dialog) dialog.close(); });\n  dialog.addEventListener('close',() => {\n    if (dialog.open) return;\n    if (opener) {\n      // Saving from the dialog may have replaced the whole list.\n      const origin = [...opener.list.querySelectorAll('a')].find(link => link.hash === opener.hash);\n      (origin || $('#notices')).focus({preventScroll:true});\n      opener = null;\n    }\n    if (location.hash.startsWith('#notice-')) {\n      try {\n        if (history.state?.fromBoard) history.back();\n        else history.replaceState(null,'',location.href.split('#')[0]);\n      }\n      catch { location.hash=''; }\n    }\n  });\n  window.addEventListener('hashchange',showLinkedNotice);\n\n  // A modal lives on the browser's top layer and can clip long printouts.\n  window.addEventListener('beforeprint', () => {\n    if (!dialog.open) return;\n    const print = $('#dialog-body').cloneNode(true);\n    print.removeAttribute('id');\n    print.querySelector('h2').removeAttribute('id');\n    print.querySelector('.actions')?.remove();\n    $('#print-notice').replaceChildren(el('strong', null, board.name), print);\n  });\n  window.addEventListener('afterprint', () => $('#print-notice').replaceChildren());\n\n  // Recheck expiry on return to an open tab and on displays left up overnight.\n  function refreshDates() {\n    const now = dateKey(new Date());\n    if (now === today) { renderAgenda(); return; }\n    today = now;\n    active = visible(board.notices, today);\n    if (day && !active.some(n => n.date === day)) day = '';\n    render();\n    if (dialog.open && location.hash.startsWith('#notice-')) showLinkedNotice();\n  }\n  window.addEventListener('pageshow', refreshDates);\n  document.addEventListener('visibilitychange', refreshDates);\n  setInterval(refreshDates, 60000);\n  positionCalendar();\n  render();\n  showLinkedNotice();\n})();\n\n\u003c/script>\u003c/body>\n\u003c/html>\n";
+  const dialog = byId('preview-window');
+  const frame = dialog.querySelector('iframe');
+  byId('preview').onclick = () => {
+    const board = { name: byId('name').value.trim(), contact: byId('contact').value.trim(), notices: [...notices] };
+    if (draft) {
+      const item = readNotice();
+      if (!item) return;
+      board.notices[current < 0 ? notices.length : current] = item;
+    }
+    if (!NoticeData.validBoard(board)) {
+      byId('settings').open = true;
+      status('Check your community name and email before previewing.', { error: true });
+      return;
+    }
+    frame.srcdoc = template.replace('__BOARD__', () => NoticeData.serialize(board));
+    dialog.showModal();
+  };
+  byId('back').onclick = () => dialog.close();
+  dialog.onclose = () => frame.removeAttribute('srcdoc');
+})();
+
+</script></body>
+</html>
